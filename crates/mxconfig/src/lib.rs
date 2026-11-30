@@ -24,7 +24,8 @@ mod write;
 
 pub use error::{Diagnostic, Error, ErrorKind, Severity};
 pub use manifest::{Access, Manifest};
-pub use mxconfig_macros::client;
+#[doc(hidden)]
+pub use mxconfig_macros::client as __client;
 #[doc(hidden)]
 pub use mxconfig_schema::value;
 pub use mxconfig_schema::value::Value;
@@ -38,3 +39,17 @@ pub use toml::Table;
 /// A TOML datetime, used by generated clients for datetime keys.
 pub use toml::value::Datetime;
 pub use transport::{Bus, Change};
+
+/// The typed client for the schema at a path relative to the crate root, with only `keys` if listed.
+/// It also works through a crate that re-exports this one.
+#[macro_export]
+macro_rules! client {
+    ($($args:tt)*) => { $crate::__client! { $crate; $($args)* } };
+}
+
+/// Generated code finds this crate without the name `mxconfig`.
+#[cfg(test)]
+#[allow(dead_code, unreachable_pub, reason = "only compiling it is tested")]
+mod client_test {
+    crate::client!("../mxconfig-example/schema/org.mechanix.demo.toml");
+}

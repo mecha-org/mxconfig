@@ -2,17 +2,53 @@
 
 use std::path::PathBuf;
 
-use proc_macro::{Delimiter, TokenStream, TokenTree};
+use proc_macro::{Delimiter, Group, Spacing, TokenStream, TokenTree};
 
-/// The typed client for the schema at a path relative to the crate root, with only `keys` if listed.
+/// `mxconfig::client!`, given the path to mxconfig and a `;` first.
 #[proc_macro]
 pub fn client(input: TokenStream) -> TokenStream {
-    match expand(input) {
-        Ok(code) => code,
+    let mut input = input.into_iter();
+    let krate: TokenStream = input.by_ref().take_while(|t| !is_punct(t, ';')).collect();
+    match expand(input.collect()) {
+        Ok(code) => with_crate(code, &krate),
         Err(message) => format!("compile_error!({message:?});")
             .parse()
             .expect("an escaped string is one token"),
     }
+}
+
+/// `code` with each `::mxconfig` replaced by `krate`, the only way codegen names it.
+fn with_crate(code: TokenStream, krate: &TokenStream) -> TokenStream {
+    let mut out: Vec<TokenTree> = Vec::new();
+    for token in code {
+        match token {
+            TokenTree::Ident(name) if name.to_string() == "mxconfig" && after_path_sep(&out) => {
+                out.truncate(out.len() - 2);
+                out.extend(krate.clone());
+            }
+            TokenTree::Group(group) => {
+                let mut new = Group::new(group.delimiter(), with_crate(group.stream(), krate));
+                new.set_span(group.span());
+                out.push(TokenTree::Group(new));
+            }
+            token => out.push(token),
+        }
+    }
+    out.into_iter().collect()
+}
+
+/// Whether `tokens` end in `::`.
+fn after_path_sep(tokens: &[TokenTree]) -> bool {
+    match tokens {
+        [.., TokenTree::Punct(a), b] => {
+            a.as_char() == ':' && a.spacing() == Spacing::Joint && is_punct(b, ':')
+        }
+        _ => false,
+    }
+}
+
+fn is_punct(token: &TokenTree, c: char) -> bool {
+    matches!(token, TokenTree::Punct(p) if p.as_char() == c)
 }
 
 fn expand(input: TokenStream) -> Result<TokenStream, String> {

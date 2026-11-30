@@ -11,7 +11,7 @@ An app opens its namespace, reads and writes typed values, and hears every chang
 | `crates/mxconfig` | The library, and `Source`, the event source a runtime drives |
 | `crates/mxconfig-schema` | The schema model the core and the generator share |
 | `crates/mxconfig-codegen` | Typed Rust and Dart clients from a schema |
-| `crates/mxconfig-macros` | `client!`, which `mxconfig` re-exports |
+| `crates/mxconfig-macros` | the proc macro behind `mxconfig::client!` |
 | `crates/mxconfig-example` | A plain Rust client, with tests |
 | `crates/mxconfig-cli` | `mxconfig`: `check`, `dump`, `describe`, `assets`, `prune`, `set`, `unset` |
 | `crates/mxconfig-daemon` | `mxconfigd`, which serves namespaces over D-Bus |
