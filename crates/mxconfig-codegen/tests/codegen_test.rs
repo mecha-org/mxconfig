@@ -166,6 +166,13 @@ fn the_rust_face_is_typed_and_complete() {
             "pub fn as_str(self) -> &'static str {",
             "pub fn parse(text: &str) -> ::core::option::Option<Self> {",
             "\"dark\" => ::core::option::Option::Some(ColorsMode::Dark),",
+            // An edit sets and clears keys by path, and writes them as one batch.
+            "pub fn edit(&self) -> DemoEdit {",
+            "pub struct DemoEdit {",
+            "pub fn colors_accent(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {",
+            "pub fn clear_nickname(mut self) -> Self {",
+            "pub fn verbose(mut self, value: bool) -> Self {",
+            "pub fn write(self) {",
         ],
     );
     // Schema and revision are on the untyped handle, reached from the client only.
@@ -398,10 +405,22 @@ fn a_name_the_generated_api_uses_gets_an_underscore() {
     let schema = keyed(
         "[keys.settings]\ntype = \"bool\"\nlabel = \"S\"\ndescription = \"d\"\n\n\
          [keys.schema]\ntype = \"bool\"\nlabel = \"C\"\ndescription = \"d\"\n\n\
-         [keys.to_string]\ntype = \"bool\"\nlabel = \"T\"\ndescription = \"d\"\n",
+         [keys.to_string]\ntype = \"bool\"\nlabel = \"T\"\ndescription = \"d\"\n\n\
+         [keys.edit]\ntype = \"bool\"\nlabel = \"E\"\ndescription = \"d\"\n\n\
+         [keys.write]\ntype = \"bool\"\nlabel = \"W\"\ndescription = \"d\"\n",
     );
     let rust = mxconfig_codegen::rust(&schema).unwrap();
-    has(&rust, &["pub fn settings_(&self)", "pub fn schema(&self)"]);
+    has(
+        &rust,
+        &[
+            "pub fn settings_(&self)",
+            "pub fn schema(&self)",
+            "pub fn edit_(&self)",
+            "pub fn write(&self)",
+            "pub fn write_(mut self, value: bool) -> Self",
+            "pub fn edit(mut self, value: bool) -> Self",
+        ],
+    );
     let dart = mxconfig_codegen::dart(&schema).unwrap();
     has(
         &dart,

@@ -47,6 +47,7 @@ pub fn rust(schema: &Schema) -> Result<String, String> {
     let mut types = Scope::new("the module");
     types.claim(ns_ty.clone(), "the namespace")?;
     types.claim(format!("{ns_ty}Change"), "the change enum")?;
+    types.claim(format!("{ns_ty}Edit"), "the edit builder")?;
 
     let mut out = header(schema);
     for key in schema.keys() {
@@ -118,17 +119,78 @@ impl {ns_ty} {{
         &self.settings
     }}
 
+    /// Edits to several keys, written together as one batch.
+    pub fn edit(&self) -> {ns_ty}Edit {{
+        {ns_ty}Edit {{
+            settings: self.settings.clone(),
+            edits: ::std::vec::Vec::new(),
+        }}
+    }}
+
 {body}
 }}
 "#
     );
+    out += &edit(schema, &ns_ty)?;
     out += &changes(schema, &ns_ty)?;
     out += &groups;
     Ok(out)
 }
 
 /// The namespace type's own methods.
-const NS_MEMBERS: &[&str] = &["settings"];
+const NS_MEMBERS: &[&str] = &["settings", "edit"];
+
+/// The edit builder for `ns_ty`, with a setter and clearer per key that isn't managed.
+fn edit(schema: &Schema, ns_ty: &str) -> Result<String, String> {
+    let ty = format!("{ns_ty}Edit");
+    let mut scope = Scope::new(format!("`{ty}`"));
+    let mut methods = String::new();
+    for key in schema.keys().iter().filter(|key| !key.managed) {
+        let owner = owner("key", &key.path);
+        let name = scope.claim(snake(&key.path, &["write"]), &owner)?;
+        let clear = scope.claim(format!("clear_{}", key.path.to_snake_case()), &owner)?;
+        let Kind { param, write, .. } = kind(key)?;
+        let (doc, lit) = (key_doc(key), format!("{:?}", key.path));
+        methods += &format!(
+            r"    /// {doc}
+    pub fn {name}(mut self, value: {param}) -> Self {{
+        self.edits.push(::mxconfig::Edit::set({lit}, {write}));
+        self
+    }}
+
+    /// Unset `{path}`, so a lower layer or the default applies.
+    pub fn {clear}(mut self) -> Self {{
+        self.edits.push(::mxconfig::Edit::clear({lit}));
+        self
+    }}
+
+",
+            path = crate::doc(&key.path),
+        );
+    }
+    Ok(format!(
+        r#"
+/// Edits to `{ns}`, written together by `write`.
+#[derive(Debug, Clone)]
+#[must_use = "nothing is written until `write`"]
+pub struct {ty} {{
+    settings: ::mxconfig::Settings,
+    edits: ::std::vec::Vec<::mxconfig::Edit>,
+}}
+
+#[allow(dead_code, reason = "an app may use only part of a client")]
+impl {ty} {{
+{methods}    /// Write the edits as one batch. The result arrives as changes or one failed write.
+    pub fn write(self) {{
+        if !self.edits.is_empty() {{
+            self.settings.write(&self.edits);
+        }}
+    }}
+}}
+"#,
+        ns = doc(schema.namespace()),
+    ))
+}
 
 /// `name` as a method name, with `_` added if it is a keyword or in `taken`.
 fn snake(name: &str, taken: &[&str]) -> String {

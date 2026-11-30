@@ -104,6 +104,43 @@ fn an_app_reads_its_defaults() {
 }
 
 #[test]
+fn an_edit_writes_several_keys_as_one_batch() {
+    let dir = TempDir::new().unwrap();
+    let (source, demo) = opened(&dir);
+
+    demo.set_nickname("aux");
+    source.outcomes();
+    demo.edit()
+        .colors_accent("#ff0000")
+        .colors_mode(ColorsMode::Light)
+        .verbose(true)
+        .clear_nickname()
+        .write();
+    let mut changes: Vec<DemoChange> = source
+        .outcomes()
+        .iter()
+        .filter_map(|o| match o.event::<Demo>()? {
+            Event::Changed(change) => Some(change),
+            _ => None,
+        })
+        .collect();
+    changes.sort_by_key(|c| format!("{c:?}"));
+    assert_eq!(
+        changes,
+        vec![
+            DemoChange::ColorsAccent("#ff0000".into()),
+            DemoChange::ColorsMode(ColorsMode::Light),
+            DemoChange::Nickname(None),
+            DemoChange::Verbose(true),
+        ]
+    );
+    assert_eq!(demo.settings().revision(), 2, "one write after the first");
+
+    demo.edit().write();
+    assert!(source.outcomes().is_empty(), "an empty edit writes nothing");
+}
+
+#[test]
 fn an_app_writes_and_observes_change() {
     let dir = TempDir::new().unwrap();
     let (source, demo) = opened(&dir);

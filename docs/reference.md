@@ -74,6 +74,7 @@ For `org.mechanix.demo`:
 
 - **`Demo`**, the handle. It has one accessor per group, such as `colors()`, and `settings()`, the untyped `Settings` underneath, for the schema, revision, diagnostics and [state](#handle-state).
 - **`Colors`**, with `accent()`, `set_accent(..)` and `clear_accent()` for each key. A managed key only has the getter. Setters return nothing: the result arrives as an event.
+- **`DemoEdit`**, from `demo.edit()`, to write several keys as one batch: `demo.edit().colors_accent("#ff0000").clear_nickname().write()`. Each key that isn't managed has a setter named by its path, and a `clear_` one. Rust only for now.
 - **`DemoChange`**, one variant per key with its type, such as `ColorsAccent(String)`, plus `Asset<Id>` for each asset.
 - **`ColorsMode`**, a real enum with `as_str()` and `parse()`.
 - **Return types:** keys with a default return `T`. Keys without one return `Option<T>`, or `T?` in Dart. Arrays return `Vec<mxconfig::Value>`, and maps `mxconfig::Table`.
