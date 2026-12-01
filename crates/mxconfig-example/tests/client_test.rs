@@ -4,7 +4,8 @@ use std::fs;
 
 use mxconfig::host::Roots;
 use mxconfig::{ErrorKind, Event, FromSettings, Outcome, Schema, Source, State, Value};
-use mxconfig_example::{ColorsMode, Demo, DemoChange};
+use mxconfig_example::Demo;
+use mxconfig_example::demo::{Change, ColorsMode};
 use tempfile::TempDir;
 
 /// The v1 schema: has `colors.radius` but no `colors.mode`.
@@ -72,13 +73,13 @@ fn an_app_handles_typed_events() {
         events.extend(outcome.event::<Demo>());
     }
     // The accent landed. The scale was out of range, so it still holds its value.
-    let changed = DemoChange::ColorsAccent("#ff0000".into());
+    let changed = Change::ColorsAccent("#ff0000".into());
     let [Event::Changed(c), Event::WriteFailed { error, current }] = &*events else {
         panic!("{events:?}")
     };
     assert_eq!(*c, changed);
     assert_eq!(error.kind(), ErrorKind::Invalid, "{error}");
-    assert_eq!(current, &[DemoChange::ColorsScale(1.0)]);
+    assert_eq!(current, &[Change::ColorsScale(1.0)]);
 
     // Another namespace's outcomes are not this client's events.
     let other = Outcome::Detached {
@@ -116,7 +117,7 @@ fn an_edit_writes_several_keys_as_one_batch() {
         .verbose(true)
         .clear_nickname()
         .write();
-    let mut changes: Vec<DemoChange> = source
+    let mut changes: Vec<Change> = source
         .outcomes()
         .iter()
         .filter_map(|o| match o.event::<Demo>()? {
@@ -128,10 +129,10 @@ fn an_edit_writes_several_keys_as_one_batch() {
     assert_eq!(
         changes,
         vec![
-            DemoChange::ColorsAccent("#ff0000".into()),
-            DemoChange::ColorsMode(ColorsMode::Light),
-            DemoChange::Nickname(None),
-            DemoChange::Verbose(true),
+            Change::ColorsAccent("#ff0000".into()),
+            Change::ColorsMode(ColorsMode::Light),
+            Change::Nickname(None),
+            Change::Verbose(true),
         ]
     );
     assert_eq!(demo.settings().revision(), 2, "one write after the first");
@@ -147,7 +148,7 @@ fn an_app_writes_and_observes_change() {
 
     // The change arrives as a typed `Changed`.
     demo.colors().set_accent("#ff0000");
-    let typed: Vec<DemoChange> = source
+    let typed: Vec<Change> = source
         .outcomes()
         .iter()
         .filter_map(|o| match o.event::<Demo>()? {
@@ -155,7 +156,7 @@ fn an_app_writes_and_observes_change() {
             _ => None,
         })
         .collect();
-    assert_eq!(typed, vec![DemoChange::ColorsAccent("#ff0000".into())]);
+    assert_eq!(typed, vec![Change::ColorsAccent("#ff0000".into())]);
     assert_eq!(demo.colors().accent(), "#ff0000");
     assert_eq!(demo.settings().revision(), 1);
 
@@ -238,7 +239,7 @@ mod trimmed {
 mod clashing {
     // Hides `Some` and `None` with the `vec` enum's values.
     #[allow(unused_imports, reason = "it only needs to hide the prelude")]
-    use self::Vec::*;
+    use self::settings::Vec::*;
 
     mxconfig::client!("tests/schemas/org.mechanix.app.settings.toml");
 }
@@ -249,7 +250,7 @@ fn a_client_named_like_standard_types_works() {
     let settings: clashing::Settings = request(&in_dir(&dir)).unwrap();
     assert_eq!(settings.into_().string(), "text");
     assert!(settings.option().core());
-    assert!(matches!(settings.vec(), clashing::Vec::None));
+    assert!(matches!(settings.vec(), clashing::settings::Vec::None));
     assert_eq!(settings.type_(), None);
     assert_eq!(settings.self_(), None);
     assert_eq!(settings.settings_(), None);

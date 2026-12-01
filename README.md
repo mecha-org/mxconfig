@@ -59,7 +59,7 @@ source.request::<Demo>();
 fn on_demo(event: Event<Demo>) {
     match event {
         Event::Opened(demo) => demo.colors().set_accent("#ff0000"),
-        Event::Changed(DemoChange::ColorsAccent(accent)) => println!("accent is now {accent}"),
+        Event::Changed(demo::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
         Event::WriteFailed { error, .. } => eprintln!("not written: {error}"),
         Event::OpenFailed(error) => eprintln!("not opened: {error}"),
         _ => {}

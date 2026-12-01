@@ -44,12 +44,26 @@ fn asset_type(asset: &AssetSchema) -> String {
 pub fn rust(schema: &Schema) -> Result<String, String> {
     let ns = schema.namespace();
     let ns_ty = type_name(ns);
-    let mut types = Scope::new("the module");
-    types.claim(ns_ty.clone(), "the namespace")?;
-    types.claim(format!("{ns_ty}Change"), "the change enum")?;
-    types.claim(format!("{ns_ty}Edit"), "the edit builder")?;
+    let module = module_name(ns);
+    let mut types = Scope::new(format!("`{module}`"));
+    types.claim("Change".into(), "the change enum")?;
+    types.claim("Edit".into(), "the edit builder")?;
 
-    let mut out = header(schema);
+    // Only the handle and its module enter the caller's scope.
+    let mut out = format!(
+        r#"{header}
+/// A typed handle on `{ns}`. Its groups, enums, changes and edits are in `{module}`.
+#[derive(Debug, Clone)]
+pub struct {ns_ty} {{
+    settings: ::mxconfig::Settings,
+}}
+
+/// The types of `{ns_ty}`.
+#[allow(dead_code, reason = "an app may use only part of a client")]
+pub mod {module} {{
+"#,
+        header = header(schema).trim_end(),
+    );
     for key in schema.keys() {
         if let KeyType::Enum(values) = &key.ty {
             let ty = types.claim(path_type(key), &owner("key", &key.path))?;
@@ -105,23 +119,16 @@ impl {group_ty} {{
 
     let body = body.trim_end();
     out += &format!(
-        r#"
-/// A typed handle on `{ns}`.
-#[derive(Debug, Clone)]
-pub struct {ns_ty} {{
-    settings: ::mxconfig::Settings,
-}}
-
-#[allow(dead_code, reason = "an app may use only part of a client")]
-impl {ns_ty} {{
+        r"
+impl super::{ns_ty} {{
     /// The untyped handle: its schema, revision and diagnostics.
     pub fn settings(&self) -> &::mxconfig::Settings {{
         &self.settings
     }}
 
     /// Edits to several keys, written together as one batch.
-    pub fn edit(&self) -> {ns_ty}Edit {{
-        {ns_ty}Edit {{
+    pub fn edit(&self) -> Edit {{
+        Edit {{
             settings: self.settings.clone(),
             edits: ::std::vec::Vec::new(),
         }}
@@ -129,20 +136,26 @@ impl {ns_ty} {{
 
 {body}
 }}
-"#
+"
     );
-    out += &edit(schema, &ns_ty)?;
+    out += &edit(schema)?;
     out += &changes(schema, &ns_ty)?;
     out += &groups;
+    out += "}\n";
     Ok(out)
+}
+
+/// The module holding the namespace's types: its last label in `snake_case`.
+pub(crate) fn module_name(namespace: &str) -> String {
+    snake(namespace.rsplit('.').next().unwrap_or(namespace), &[])
 }
 
 /// The namespace type's own methods.
 const NS_MEMBERS: &[&str] = &["settings", "edit"];
 
-/// The edit builder for `ns_ty`, with a setter and clearer per key that isn't managed.
-fn edit(schema: &Schema, ns_ty: &str) -> Result<String, String> {
-    let ty = format!("{ns_ty}Edit");
+/// The edit builder, with a setter and clearer per key that isn't managed.
+fn edit(schema: &Schema) -> Result<String, String> {
+    let ty = "Edit";
     let mut scope = Scope::new(format!("`{ty}`"));
     let mut methods = String::new();
     for key in schema.keys().iter().filter(|key| !key.managed) {
@@ -329,32 +342,29 @@ fn asset_accessors(asset: &AssetSchema, scope: &mut Scope) -> Result<String, Str
 
 /// The change enum and the `Namespace` impl that produces it.
 fn changes(schema: &Schema, ns_ty: &str) -> Result<String, String> {
-    let mut variants = Scope::new(format!("`{ns_ty}Change`"));
+    let mut variants = Scope::new("`Change`");
     let (mut list, mut keys, mut assets) = (String::new(), String::new(), String::new());
     for key in schema.keys() {
         let variant = variants.claim(path_type(key), &owner("key", &key.path))?;
         let Kind { ty, read, .. } = kind(key)?;
         list += &format!("    {variant}({ty}),\n");
         keys += &format!(
-            "            {:?} => {ns_ty}Change::{variant}(change.value.clone(){read}),\n",
+            "            {:?} => Change::{variant}(change.value.clone(){read}),\n",
             key.path
         );
     }
     for asset in schema.assets() {
         let variant = variants.claim(asset_type(asset), &owner("asset", &asset.id))?;
         list += &format!("    {variant},\n");
-        assets += &format!(
-            "            {:?} => {SOME}({ns_ty}Change::{variant}),\n",
-            asset.id
-        );
+        assets += &format!("            {:?} => {SOME}(Change::{variant}),\n", asset.id);
     }
     let change = if keys.is_empty() {
         format!(
-            "fn change(_: &::mxconfig::Change) -> ::core::option::Option<{ns_ty}Change> {{\n        {NONE}\n    }}"
+            "fn change(_: &::mxconfig::Change) -> ::core::option::Option<Change> {{\n        {NONE}\n    }}"
         )
     } else {
         format!(
-            "fn change(change: &::mxconfig::Change) -> ::core::option::Option<{ns_ty}Change> {{
+            "fn change(change: &::mxconfig::Change) -> ::core::option::Option<Change> {{
         {SOME}(match change.key.as_str() {{
 {keys}            _ => return {NONE},
         }})
@@ -368,7 +378,7 @@ fn changes(schema: &Schema, ns_ty: &str) -> Result<String, String> {
         format!(
             "
 
-    fn asset_change(id: &str) -> ::core::option::Option<{ns_ty}Change> {{
+    fn asset_change(id: &str) -> ::core::option::Option<Change> {{
         match id {{
 {assets}            _ => {NONE},
         }}
@@ -379,19 +389,19 @@ fn changes(schema: &Schema, ns_ty: &str) -> Result<String, String> {
         r"
 /// A change in `{ns}`, decoded to the key's type.
 #[derive(Debug, Clone, PartialEq)]
-pub enum {ns_ty}Change {{
+pub enum Change {{
 {list}}}
 
-impl ::mxconfig::FromSettings for {ns_ty} {{
+impl ::mxconfig::FromSettings for super::{ns_ty} {{
     fn from_settings(settings: ::mxconfig::Settings) -> Self {{
         Self {{ settings }}
     }}
 }}
 
-impl ::mxconfig::Namespace for {ns_ty} {{
+impl ::mxconfig::Namespace for super::{ns_ty} {{
     const NAMESPACE: &'static str = {ns:?};
     const SCHEMA: &'static str = {source};
-    type Change = {ns_ty}Change;
+    type Change = Change;
 
     {change}{asset_change}
 }}

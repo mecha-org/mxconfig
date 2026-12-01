@@ -135,14 +135,17 @@ fn the_rust_face_is_typed_and_complete() {
             "const NAMESPACE: &'static str = \"org.mechanix.demo\";",
             "const SCHEMA: &'static str = r#",
             "pub struct Demo {",
-            "impl ::mxconfig::FromSettings for Demo {",
-            "impl ::mxconfig::Namespace for Demo {",
+            // Only the handle and its module enter the caller's scope.
+            "pub mod demo {",
+            "impl super::Demo {",
+            "impl ::mxconfig::FromSettings for super::Demo {",
+            "impl ::mxconfig::Namespace for super::Demo {",
             // Changes carry the key's type.
-            "pub enum DemoChange {",
+            "pub enum Change {",
             "    ColorsAccent(::std::string::String),",
             "    ColorsMode(ColorsMode),",
             "    Nickname(::core::option::Option<::std::string::String>),",
-            "\"colors.accent\" => DemoChange::ColorsAccent(",
+            "\"colors.accent\" => Change::ColorsAccent(",
             // Writes return nothing. Their results arrive as events.
             "pub fn clear_corner_radius(&self) {",
             // Groups have accessors with typed getters and setters.
@@ -167,8 +170,8 @@ fn the_rust_face_is_typed_and_complete() {
             "pub fn parse(text: &str) -> ::core::option::Option<Self> {",
             "\"dark\" => ::core::option::Option::Some(ColorsMode::Dark),",
             // An edit sets and clears keys by path, and writes them as one batch.
-            "pub fn edit(&self) -> DemoEdit {",
-            "pub struct DemoEdit {",
+            "pub fn edit(&self) -> Edit {",
+            "pub struct Edit {",
             "pub fn colors_accent(mut self, value: impl ::core::convert::Into<::std::string::String>) -> Self {",
             "pub fn clear_nickname(mut self) -> Self {",
             "pub fn verbose(mut self, value: bool) -> Self {",
@@ -324,8 +327,8 @@ description = "Panel brightness."
             "pub fn remove_asset_layout",
             // Asset changes are typed too.
             "    AssetLayout,",
-            "fn asset_change(id: &str) -> ::core::option::Option<DemoChange> {",
-            "\"layout\" => ::core::option::Option::Some(DemoChange::AssetLayout),",
+            "fn asset_change(id: &str) -> ::core::option::Option<Change> {",
+            "\"layout\" => ::core::option::Option::Some(Change::AssetLayout),",
         ],
     );
 
@@ -430,6 +433,24 @@ fn a_name_the_generated_api_uses_gets_an_underscore() {
             "$core.bool? get toString_ =>",
         ],
     );
+}
+
+/// Rust keeps everything but the handle in the namespace's module.
+#[test]
+fn rust_types_live_in_the_namespace_module() {
+    let group = |id: &str| {
+        keyed(&format!(
+            "[groups.{id}]\nlabel = \"G\"\n\n\
+             [keys.{id}.on]\ntype = \"bool\"\nlabel = \"O\"\ndescription = \"d\"\n"
+        ))
+    };
+    let named_like_it = mxconfig_codegen::rust(&group("demo")).unwrap();
+    has(
+        &named_like_it,
+        &["pub struct Demo {", "pub fn demo(&self) -> Demo {"],
+    );
+    let err = mxconfig_codegen::rust(&group("change")).unwrap_err();
+    assert!(err.contains("change"), "{err}");
 }
 
 #[test]
@@ -688,7 +709,7 @@ fn a_managed_key_still_has_a_typed_change() {
         &[
             "    DisplayBrightness(i64),",
             "    Lock(::core::option::Option<::std::string::String>),",
-            "\"display.brightness\" => DemoChange::DisplayBrightness(",
+            "\"display.brightness\" => Change::DisplayBrightness(",
         ],
     );
     let dart = mxconfig_codegen::dart(&schema).unwrap();
@@ -710,7 +731,7 @@ fn a_managed_asset_keeps_only_its_getter() {
         &rust,
         &[
             "pub fn asset_layout(&self) -> ::core::option::Option<::mxconfig::Asset>",
-            "\"layout\" => ::core::option::Option::Some(DemoChange::AssetLayout),",
+            "\"layout\" => ::core::option::Option::Some(Change::AssetLayout),",
             "pub fn set_asset_theme(&self, bytes: &[u8])",
             "pub fn set_asset_theme_from(&self, file: ::std::os::fd::OwnedFd)",
             "pub fn remove_asset_theme(&self)",

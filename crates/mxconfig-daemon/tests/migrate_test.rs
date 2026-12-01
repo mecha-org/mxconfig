@@ -212,7 +212,7 @@ async fn the_next_open_after_the_last_subscriber_migrates() {
         return;
     };
     let (source, mut link, player) = v1_with_values(&bus, &roots).await;
-    player.audio().set_output(v1::AudioOutput::Hdmi);
+    player.audio().set_output(v1::player::AudioOutput::Hdmi);
     landed(&source, &mut link).await.unwrap();
     install(&roots, V2);
     release(player, &mut link, &service, NAMESPACE, 0).await;
@@ -224,7 +224,7 @@ async fn the_next_open_after_the_last_subscriber_migrates() {
     assert_eq!(audio.balance(), 0, "added at its default");
     assert!(!audio.mute());
     // `hdmi` is no longer a value, so the getter reads its default.
-    assert_eq!(audio.output(), v2::AudioOutput::Speakers);
+    assert_eq!(audio.output(), v2::player::AudioOutput::Speakers);
     assert_eq!(recorded(&roots, NAMESPACE), (2, vec![(1, 2)]));
     let file = on_disk(&roots, NAMESPACE);
     let kept = Some(&Value::String("rock".into()));
