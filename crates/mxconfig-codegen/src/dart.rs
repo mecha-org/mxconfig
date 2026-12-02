@@ -20,7 +20,7 @@ const KEYWORDS: &[&str] = &[
 const OBJECT: &[&str] = &["hashCode", "noSuchMethod", "runtimeType", "toString"];
 
 /// The namespace class's own members.
-const NS_MEMBERS: &[&str] = &["changes", "edit", "open", "openIn", "settings"];
+const NS_MEMBERS: &[&str] = &["changes", "edit", "open", "settings"];
 
 /// A group class's own members.
 const GROUP_MEMBERS: &[&str] = &["settings"];
@@ -124,12 +124,6 @@ class {ns_ty} {{
   static $core.Future<{ns_ty}> open({{$core.String? libraryPath}}) async =>
       {ns_ty}._(await $mx.Settings.open(_namespace,
           schema: _schema, libraryPath: libraryPath));
-
-  /// Open it over one user directory, for tests and embedding.
-  static $core.Future<{ns_ty}> openIn(
-          {{required $core.String userDir, $core.String? libraryPath}}) async =>
-      {ns_ty}._(await $mx.Settings.openIn(
-          userDir: userDir, schemaToml: _schema, libraryPath: libraryPath));
 
   /// Every change as a typed [{ns_ty}Change].
   $core.Stream<{ns_ty}Change> changes() =>

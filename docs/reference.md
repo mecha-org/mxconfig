@@ -182,10 +182,10 @@ A handle on its defaults stays on them. Restart the app to pick up a daemon that
 
 ## The Dart settings API
 
-Under each generated class is a `Settings`, as `demo.settings`. `DemoSettings.open()` calls `Settings.open(namespace, schema:)`. `DemoSettings.openIn(userDir:)` and `Settings.openIn` open over one user directory, for tests and embedding.
+Under each generated class is a `Settings`, as `demo.settings`. `DemoSettings.open()` calls `Settings.open(namespace, schema:)`.
 
 ```dart
-final settings = demo.settings;  // or: await Settings.openIn(userDir: dir, schemaToml: schema)
+final settings = demo.settings;
 
 settings.getString('colors.accent');   // also getInt, getDouble, getBool, getToml
 settings.setString('colors.accent', '#ff0000');
@@ -208,6 +208,8 @@ settings.dispose();
 ```
 
 Setters return nothing, as in Rust. A write's values arrive on `watch()` or `watchAssets()`, like anyone else's. A failed write arrives on `watchWriteFailed()` as a `WriteFailure`: its `error`, the `current` value of each key it touched, and the `asset` it touched, if any. The error's `versionConflict`, `otherVersion`, `detached` and `unconfirmed` fields match the [error kinds](#events-and-errors). Only `setToml` and `setAssetFromFile` throw, for text that isn't TOML or a file that can't be opened.
+
+**Tests** import `package:mxconfig_dart/testing.dart`, which apps never need. Its `useUserDir(dir)` sends later opens, generated clients' included, to that directory alone. `openIn(userDir:, schemaToml:)` opens a schema there on a source of its own, so two versions can meet. Both skip the system's layers and the daemon.
 
 `settings.state` is a sealed `SettingsState`, matching [handle state](#handle-state):
 

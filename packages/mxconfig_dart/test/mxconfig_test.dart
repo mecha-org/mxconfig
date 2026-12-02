@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:mxconfig_dart/mxconfig.dart';
+import 'package:mxconfig_dart/testing.dart';
 import 'package:test/test.dart';
 
 const schema = '''
@@ -69,7 +70,7 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   Future<Settings> open() =>
-      Settings.openIn(userDir: dir.path, schemaToml: schema);
+      openIn(userDir: dir.path, schemaToml: schema);
 
   test('reads the schema defaults', () async {
     final settings = await open();
@@ -197,7 +198,7 @@ void main() {
     final held = await open();
     final newer = schema.replaceFirst('version = 1', 'version = 2');
     await expectLater(
-        Settings.openIn(userDir: dir.path, schemaToml: newer),
+        openIn(userDir: dir.path, schemaToml: newer),
         throwsA(isA<MxconfigException>()
             .having((e) => e.versionConflict, 'versionConflict', isTrue)
             .having((e) => e.otherVersion, 'otherVersion', 1)));
@@ -223,7 +224,7 @@ to = 2
 ops = [{ op = "rename", from = "colors.accent", to = "colors.color" }]
 ''';
     final settings =
-        await Settings.openIn(userDir: dir.path, schemaToml: reader);
+        await openIn(userDir: dir.path, schemaToml: reader);
     expect(settings.state,
         isA<ReadOnlyState>().having((s) => s.holder, 'holder', 1));
     expect(settings.getBool('verbose'), isFalse);

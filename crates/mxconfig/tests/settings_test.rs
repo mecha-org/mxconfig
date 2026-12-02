@@ -226,7 +226,7 @@ fn a_manifest_gates_the_handle() {
 #[test]
 fn open_with_roots_discovers_an_installed_schema() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     common::install(&roots, "org.mechanix.demo", SCHEMA);
 
     // Discovery finds the schema and user layer.
@@ -378,7 +378,7 @@ description = "Panel brightness."
 
 /// Roots under `tmp` with `schema` installed.
 fn asset_roots(tmp: &std::path::Path, schema: &str) -> Roots {
-    let roots = Roots::under(tmp);
+    let roots = common::under(tmp);
     common::install(&roots, "org.mechanix.demo", schema);
     roots
 }

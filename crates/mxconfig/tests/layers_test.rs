@@ -46,7 +46,7 @@ fn open(roots: &Roots) -> Settings {
 #[test]
 fn the_first_schema_on_the_search_path_wins() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut roots = Roots::under(tmp.path());
+    let mut roots = common::under(tmp.path());
     let system = roots.schema_dirs[0].clone();
     let local = tmp.path().join("local");
     roots.schema_dirs.insert(0, local.clone());
@@ -67,7 +67,7 @@ fn the_first_schema_on_the_search_path_wins() {
 #[test]
 fn system_drop_ins_merge_by_name_and_can_be_masked() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     put(
         roots.vendor_dir.as_ref().unwrap(),
         "config.d/10-a.toml",
@@ -114,7 +114,7 @@ fn system_drop_ins_merge_by_name_and_can_be_masked() {
 #[test]
 fn drop_ins_apply_after_every_system_conf_and_before_the_user() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     put(
         roots.vendor_dir.as_ref().unwrap(),
         "config.d/10-a.toml",
@@ -152,7 +152,7 @@ fn the_first_write_creates_a_private_user_root() {
 #[test]
 fn an_app_keeps_its_own_directory_and_a_shared_namespace_lives_in_mxconfigs() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     let base = |kind: &str| tmp.path().join(kind);
     let app =
         Schema::parse("namespace = \"org.mechanix.demo\"\nversion = 1\ndir = \"mechanix-demo\"\n")

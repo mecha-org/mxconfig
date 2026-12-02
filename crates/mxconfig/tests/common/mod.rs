@@ -67,6 +67,19 @@ pub fn schema() -> Schema {
     Schema::parse(SCHEMA).expect("v2 schema parses")
 }
 
+/// All roots under one directory.
+pub fn under(base: &Path) -> Roots {
+    Roots {
+        schema_dirs: vec![base.join("schemas")],
+        vendor_dir: Some(base.join("vendor")),
+        admin_dir: Some(base.join("admin")),
+        user_dir: Some(base.join("user")),
+        lock_dir: Some(base.join("run")),
+        manifest_dir: Some(base.join("manifests")),
+        serving: None,
+    }
+}
+
 /// A source whose only layer is the user directory `dir`.
 pub fn in_dir(dir: impl Into<PathBuf>) -> Source {
     Source::with_roots(Roots {

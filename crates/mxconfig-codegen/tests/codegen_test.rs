@@ -73,7 +73,8 @@ fn runtime() -> (String, String) {
         .expect("the pubspec names the package")
         .trim()
         .to_string();
-    let library = fs::read_to_string(dir.join("lib/mxconfig.dart")).expect("the runtime source");
+    let library =
+        fs::read_to_string(dir.join("lib/src/settings.dart")).expect("the runtime source");
     (name, library)
 }
 
@@ -201,6 +202,8 @@ fn the_rust_face_is_typed_and_complete() {
 #[test]
 fn the_dart_face_is_typed_and_complete() {
     let code = mxconfig_codegen::dart(&schema(), None).unwrap();
+    // Test support is in the runtime's testing library, not on each client.
+    lacks(&code, &["openIn"]);
     let (name, _) = runtime();
     // Every import has a `$` prefix, so no generated name can hide one.
     has(
@@ -219,7 +222,6 @@ fn the_dart_face_is_typed_and_complete() {
             "  DemoSettings._(this.settings);",
             "static $core.Future<DemoSettings> open({$core.String? libraryPath}) async =>",
             "DemoSettings._(await $mx.Settings.open(_namespace,\n          schema: _schema, libraryPath: libraryPath));",
-            "userDir: userDir, schemaToml: _schema, libraryPath: libraryPath));",
             "    'namespace = \"org.mechanix.demo\"\\n'\n",
             "class Colors {",
             "  Colors._(this.settings);",

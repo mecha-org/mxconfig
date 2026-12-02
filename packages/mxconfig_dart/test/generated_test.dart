@@ -1,6 +1,7 @@
 // Tests the generated Dart client against a real namespace.
 import 'dart:io';
 
+import 'package:mxconfig_dart/testing.dart';
 import 'package:test/test.dart';
 
 import '../example/generated/demo.dart';
@@ -11,7 +12,10 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('mxconfig-generated'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<DemoSettings> open() => DemoSettings.openIn(userDir: dir.path);
+  Future<DemoSettings> open() async {
+    await useUserDir(dir.path);
+    return DemoSettings.open();
+  }
 
   test('the generated open carries its schema when none is installed',
       () async {

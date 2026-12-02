@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:mxconfig_dart/mxconfig.dart';
+import 'package:mxconfig_dart/testing.dart';
 import 'package:test/test.dart';
 
 const schema = '''
@@ -37,7 +38,7 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   Future<Settings> open() =>
-      Settings.openIn(userDir: dir.path, schemaToml: schema);
+      openIn(userDir: dir.path, schemaToml: schema);
 
   File user(String name) => File('${dir.path}/org.mechanix.demo/$name');
 

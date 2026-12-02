@@ -34,12 +34,6 @@ class DisplaySettings {
       DisplaySettings._(await $mx.Settings.open(_namespace,
           schema: _schema, libraryPath: libraryPath));
 
-  /// Open it over one user directory, for tests and embedding.
-  static $core.Future<DisplaySettings> openIn(
-          {required $core.String userDir, $core.String? libraryPath}) async =>
-      DisplaySettings._(await $mx.Settings.openIn(
-          userDir: userDir, schemaToml: _schema, libraryPath: libraryPath));
-
   /// Every change as a typed [DisplaySettingsChange].
   $core.Stream<DisplaySettingsChange> changes() =>
       settings.watchTyped(DisplaySettingsChange.from, DisplaySettingsChange.fromAsset);

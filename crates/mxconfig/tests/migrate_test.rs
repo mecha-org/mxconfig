@@ -28,7 +28,7 @@ struct Tree {
 impl Tree {
     fn new() -> Tree {
         let tmp = tempfile::tempdir().unwrap();
-        let roots = Roots::under(tmp.path());
+        let roots = common::under(tmp.path());
         fs::create_dir_all(&roots.schema_dirs[0]).unwrap();
         fs::create_dir_all(Self::dir_in(&roots)).unwrap();
         Tree { _tmp: tmp, roots }
@@ -972,7 +972,7 @@ fn reopening_a_migrated_file_writes_nothing() {
 fn a_shared_namespace_migrates_conf_toml() {
     const SHARED: &str = "org.example.desktop.theme";
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     let dir = roots
         .user_dir
         .as_ref()
