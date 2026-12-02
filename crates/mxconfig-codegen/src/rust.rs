@@ -48,6 +48,7 @@ pub fn rust(schema: &Schema, name: Option<&str>) -> Result<String, String> {
     // Only the handle and its module enter the caller's scope.
     let mut out = format!(
         r#"{header}
+
 /// A typed handle on `{ns}`. Its groups, enums, changes and edits are in `{module}`.
 #[derive(Debug, Clone)]
 pub struct {ns_ty} {{
@@ -75,13 +76,15 @@ pub mod {module} {{
         let group_ty = types.claim(pascal(&group.id), &owner)?;
         let name = members.claim(snake(&group.id, NS_MEMBERS), &owner)?;
         body += &format!(
-            r"    pub fn {name}(&self) -> {group_ty} {{
+            r"    /// The `{id}` group.
+    pub fn {name}(&self) -> {group_ty} {{
         {group_ty} {{
             settings: self.settings.clone(),
         }}
     }}
 
-"
+",
+            id = doc(&group.id),
         );
         let mut scope = Scope::new(format!("`{group_ty}`"));
         let keys: String = schema
@@ -133,8 +136,8 @@ impl super::{ns_ty} {{
 "
     );
     out += &edit(schema)?;
-    out += &changes(schema, &ns_ty)?;
     out += &groups;
+    out += &changes(schema, &ns_ty)?;
     out += "}\n";
     Ok(out)
 }
@@ -180,7 +183,7 @@ pub struct Edit {{
 }}
 
 impl Edit {{
-{methods}    /// Write the edits as one batch. The result arrives as changes or one failed write.
+{methods}    /// Write the edits as one batch.
     pub fn write(self) {{
         self.settings.write(&self.edits);
     }}
@@ -214,8 +217,8 @@ fn enumeration(key: &KeySchema, ty: &str, values: &[String]) -> Result<String, S
         parse += &format!("            {value:?} => {SOME}({ty}::{variant}),\n");
     }
     let derive = match default {
-        Some(_) => "Debug, Clone, Copy, PartialEq, Eq, Default",
-        None => "Debug, Clone, Copy, PartialEq, Eq",
+        Some(_) => "Debug, Clone, Copy, PartialEq, Eq, Hash, Default",
+        None => "Debug, Clone, Copy, PartialEq, Eq, Hash",
     };
     Ok(format!(
         r"
@@ -271,7 +274,8 @@ fn accessors(key: &KeySchema, scope: &mut Scope, taken: &[&str]) -> Result<Strin
     let clear = scope.claim(format!("clear_{base}"), &owner)?;
     Ok(getter
         + &format!(
-            r"    pub fn {set}(&self, value: {param}) {{
+            r"    /// Set it for the user.
+    pub fn {set}(&self, value: {param}) {{
         self.settings.write(&[::mxconfig::Edit::set({lit}, {write})]);
     }}
 
@@ -303,7 +307,8 @@ fn asset_accessors(asset: &AssetSchema, scope: &mut Scope) -> Result<String, Str
         let from = scope.claim(format!("set_asset_{base}_from"), &owner)?;
         let remove = scope.claim(format!("remove_asset_{base}"), &owner)?;
         out += &format!(
-            r"    pub fn {set}(&self, bytes: &[u8]) {{
+            r"    /// Write the user's copy.
+    pub fn {set}(&self, bytes: &[u8]) {{
         self.settings.write_asset({lit}, bytes);
     }}
 
@@ -330,15 +335,17 @@ fn changes(schema: &Schema, ns_ty: &str) -> Result<String, String> {
     for key in schema.keys() {
         let variant = variants.claim(path_type(key), &owner("key", &key.path))?;
         let Kind { ty, read, .. } = kind(key)?;
-        list += &format!("    {variant}({ty}),\n");
+        let path = doc(&key.path);
+        list += &format!("    /// `{path}` changed.\n    {variant}({ty}),\n");
         keys += &format!(
-            "            {:?} => Change::{variant}(change.value.clone(){read}),\n",
+            "            {:?} => Change::{variant}(change.value.as_ref(){read}),\n",
             key.path
         );
     }
     for asset in schema.assets() {
         let variant = variants.claim(asset_type(asset), &owner("asset", &asset.id))?;
-        list += &format!("    {variant},\n");
+        let id = doc(&asset.id);
+        list += &format!("    /// The `{id}` asset's file changed.\n    {variant},\n");
         assets += &format!("            {:?} => {SOME}(Change::{variant}),\n", asset.id);
     }
     let change = if keys.is_empty() {
@@ -370,7 +377,7 @@ fn changes(schema: &Schema, ns_ty: &str) -> Result<String, String> {
     };
     Ok(format!(
         r"
-/// A change in `{ns}`, decoded to the key's type.
+/// A change in `{ns}`, with the key's new value in its type.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {{
 {list}}}
@@ -384,6 +391,7 @@ impl ::mxconfig::FromSettings for super::{ns_ty} {{
 impl ::mxconfig::Namespace for super::{ns_ty} {{
     const NAMESPACE: &'static str = {ns:?};
     const SCHEMA: &'static str = {source};
+
     type Change = Change;
 
     {change}{asset_change}
@@ -400,7 +408,7 @@ struct Kind {
     ty: String,
     /// The setter's parameter type.
     param: String,
-    /// Code that converts an `Option<Value>` to `ty`.
+    /// Code that converts an `Option` of a `Value` or `&Value` to `ty`.
     read: String,
     /// Code that builds the `mxconfig::Value` a setter writes.
     write: String,

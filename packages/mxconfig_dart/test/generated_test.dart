@@ -1,14 +1,9 @@
 // Tests the generated Dart client against a real namespace.
 import 'dart:io';
 
-import 'package:mxconfig_dart/mxconfig.dart';
 import 'package:test/test.dart';
 
 import '../example/generated/demo.dart';
-
-/// The schema the client was generated from.
-const schemaPath =
-    '../../crates/mxconfig-example/schema/org.mechanix.demo.toml';
 
 void main() {
   late Directory dir;
@@ -16,10 +11,7 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('mxconfig-generated'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<DemoSettings> open() => Settings.openIn(
-        userDir: dir.path,
-        schemaToml: File(schemaPath).readAsStringSync(),
-      ).then(DemoSettings.new);
+  Future<DemoSettings> open() => DemoSettings.openIn(userDir: dir.path);
 
   test('the generated open carries its schema when none is installed',
       () async {

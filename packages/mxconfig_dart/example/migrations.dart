@@ -1,8 +1,6 @@
 // A v1 file upgrades when a v2 client opens it.
 import 'dart:io';
 
-import 'package:mxconfig_dart/mxconfig.dart';
-
 import 'generated/demo.dart';
 
 Future<void> main() async {
@@ -13,10 +11,7 @@ Future<void> main() async {
   File('${file.path}.state').writeAsStringSync('version = 1\n');
   stdout.writeln('before:\n${file.readAsStringSync().trim()}');
 
-  final demo = DemoSettings(await Settings.openIn(
-    userDir: dir.path,
-    schemaToml: schema,
-  ));
+  final demo = await DemoSettings.openIn(userDir: dir.path);
 
   stdout.writeln('version: ${demo.settings.describe.version}');
   stdout

@@ -15,15 +15,18 @@ enum ColorsMode {
   final $core.String value;
 
   /// The value spelled `text` in the schema, if any.
-  static ColorsMode? parse($core.String? text) =>
-      values.where((value) => value.value == text).firstOrNull;
+  static ColorsMode? parse($core.String? text) => switch (text) {
+        'light' => ColorsMode.light,
+        'dark' => ColorsMode.dark,
+        _ => null,
+      };
 }
 
 /// The namespace this client reads and writes.
-const $core.String namespace = 'org.mechanix.demo';
+const $core.String _namespace = 'org.mechanix.demo';
 
 /// The schema text, which the client reads with.
-const $core.String schema =
+const $core.String _schema =
     '# An example app schema.\n'
     '\n'
     'namespace = "org.mechanix.demo"\n'
@@ -91,13 +94,21 @@ const $core.String schema =
 
 /// A typed handle on `org.mechanix.demo`.
 class DemoSettings {
-  DemoSettings(this.settings);
+  DemoSettings._(this.settings);
 
+  /// The untyped handle: its schema, revision and diagnostics.
   final $mx.Settings settings;
 
   /// Open the namespace with the schema it was generated from.
-  static $core.Future<DemoSettings> open() async =>
-      DemoSettings(await $mx.Settings.open(namespace, schema: schema));
+  static $core.Future<DemoSettings> open({$core.String? libraryPath}) async =>
+      DemoSettings._(await $mx.Settings.open(_namespace,
+          schema: _schema, libraryPath: libraryPath));
+
+  /// Open it over one user directory, for tests and embedding.
+  static $core.Future<DemoSettings> openIn(
+          {required $core.String userDir, $core.String? libraryPath}) async =>
+      DemoSettings._(await $mx.Settings.openIn(
+          userDir: userDir, schemaToml: _schema, libraryPath: libraryPath));
 
   /// Every change as a typed [DemoSettingsChange].
   $core.Stream<DemoSettingsChange> changes() =>
@@ -106,11 +117,13 @@ class DemoSettings {
   /// Edits to several keys, written together as one batch.
   DemoSettingsEdit edit() => DemoSettingsEdit._(settings.edit());
 
-  Colors get colors => Colors(settings);
+  /// The `colors` group.
+  Colors get colors => Colors._(settings);
 
   /// When the app last ran; unset on its first launch.
   $core.String? get lastSeen => settings.getString('last_seen');
 
+  /// Set it for the user.
   void setLastSeen($core.String value) => settings.setToml('last_seen', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -119,6 +132,7 @@ class DemoSettings {
   /// Shown in the title bar; unset until the user picks one.
   $core.String? get nickname => settings.getString('nickname');
 
+  /// Set it for the user.
   void setNickname($core.String value) => settings.setString('nickname', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -127,6 +141,7 @@ class DemoSettings {
   /// Log extra detail. `$MECHANIX_DEMO_VERBOSE` overrides it.
   $core.bool get verbose => settings.getBool('verbose') ?? false;
 
+  /// Set it for the user.
   void setVerbose($core.bool value) => settings.setBool('verbose', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -181,19 +196,20 @@ class DemoSettingsEdit {
   /// Unset `verbose`, so a lower layer or the default applies.
   DemoSettingsEdit clearVerbose() => this.._edit.clear('verbose');
 
-  /// Write the edits as one batch. The result arrives as changes, or one failed write.
+  /// Write the edits as one batch.
   void write() => _edit.write();
 }
 
 /// The `colors` group of `org.mechanix.demo`.
 class Colors {
-  Colors(this.settings);
+  Colors._(this.settings);
 
   final $mx.Settings settings;
 
   /// The color the app highlights with.
   $core.String get accent => settings.getString('colors.accent') ?? '#7aa2f7';
 
+  /// Set it for the user.
   void setAccent($core.String value) => settings.setString('colors.accent', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -202,6 +218,7 @@ class Colors {
   /// Corner radius in pixels.
   $core.int get cornerRadius => settings.getInt('colors.corner_radius') ?? 8;
 
+  /// Set it for the user.
   void setCornerRadius($core.int value) => settings.setInt('colors.corner_radius', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -210,6 +227,7 @@ class Colors {
   /// Light or dark.
   ColorsMode get mode => ColorsMode.parse(settings.getString('colors.mode')) ?? ColorsMode.dark;
 
+  /// Set it for the user.
   void setMode(ColorsMode value) => settings.setString('colors.mode', value.value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -218,17 +236,25 @@ class Colors {
   /// Interface scale factor.
   $core.double get scale => settings.getDouble('colors.scale') ?? 1.0;
 
+  /// Set it for the user.
   void setScale($core.double value) => settings.setDouble('colors.scale', value);
 
   /// Unset it, so a lower layer or the default applies.
   void clearScale() => settings.clear('colors.scale');
 }
 
-/// A change in `org.mechanix.demo`, holding the key's new value in its type.
+/// A change in `org.mechanix.demo`, with the key's new value in its type.
 sealed class DemoSettingsChange<T> {
   const DemoSettingsChange(this.value);
 
   final T value;
+
+  @$core.override
+  $core.bool operator ==($core.Object other) =>
+      other.runtimeType == runtimeType && other is DemoSettingsChange && other.value == value;
+
+  @$core.override
+  $core.int get hashCode => $core.Object.hash(runtimeType, value);
 
   /// [change] as a typed change, if it is for one of these keys.
   static DemoSettingsChange? from($mx.Change change) => switch (change.key) {

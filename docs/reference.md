@@ -85,9 +85,9 @@ For `org.mechanix.demo`, Rust gets `DemoSettings` and a module `demo_settings` w
 In Dart:
 
 - Names are camelCase, and setters return nothing, as in Rust.
-- There is no file-descriptor asset setter.
+- An asset is set from a file by path, with `setAsset<Id>FromFile(path)`, instead of a file descriptor.
 - Enums have `value` and `parse()`.
-- Each change class holds the new value as `value`, and prints as its key and value.
+- Each change class holds the new value as `value`, prints as its key and value, and equals another of its class with the same value.
 
 `packages/mxconfig_dart/example/generated/` holds the output for the example schema. A test checks it is up to date.
 
@@ -182,7 +182,7 @@ A handle on its defaults stays on them. Restart the app to pick up a daemon that
 
 ## The Dart settings API
 
-Under each generated class is a `Settings`, as `demo.settings`. `Settings.open(namespace, schema:)` is what `DemoSettings.open()` calls. `Settings.openIn` opens over one user directory, for tests and embedding.
+Under each generated class is a `Settings`, as `demo.settings`. `DemoSettings.open()` calls `Settings.open(namespace, schema:)`. `DemoSettings.openIn(userDir:)` and `Settings.openIn` open over one user directory, for tests and embedding.
 
 ```dart
 final settings = demo.settings;  // or: await Settings.openIn(userDir: dir, schemaToml: schema)

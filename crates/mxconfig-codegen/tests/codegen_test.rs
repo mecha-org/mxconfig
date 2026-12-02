@@ -158,7 +158,7 @@ fn the_rust_face_is_typed_and_complete() {
             // Enums are types with the schema's value names.
             "pub enum ColorsMode {",
             "ColorsMode::Light => \"light\",",
-            "#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]",
+            "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]",
             "    #[default]\n    Dark,",
             "::mxconfig::Value::String(value.as_str().to_string())",
             // A key without a default is optional. Arrays are `Vec<Value>`.
@@ -213,14 +213,18 @@ fn the_dart_face_is_typed_and_complete() {
     has(
         &code,
         &[
-            "const $core.String namespace = 'org.mechanix.demo';",
+            // The namespace and schema are private, so two clients' names don't clash.
+            "const $core.String _namespace = 'org.mechanix.demo';",
             "class DemoSettings {",
-            "static $core.Future<DemoSettings> open() async =>",
-            "DemoSettings(await $mx.Settings.open(namespace, schema: schema));",
+            "  DemoSettings._(this.settings);",
+            "static $core.Future<DemoSettings> open({$core.String? libraryPath}) async =>",
+            "DemoSettings._(await $mx.Settings.open(_namespace,\n          schema: _schema, libraryPath: libraryPath));",
+            "userDir: userDir, schemaToml: _schema, libraryPath: libraryPath));",
             "    'namespace = \"org.mechanix.demo\"\\n'\n",
             "class Colors {",
+            "  Colors._(this.settings);",
             "final $mx.Settings settings;",
-            "Colors get colors => Colors(settings);",
+            "Colors get colors => Colors._(settings);",
             "$core.String get accent => settings.getString('colors.accent') ?? '#7aa2f7';",
             "$core.int get cornerRadius => settings.getInt('colors.corner_radius') ?? 8;",
             // Setters are typed and call the matching runtime method.
@@ -229,12 +233,15 @@ fn the_dart_face_is_typed_and_complete() {
             "enum ColorsMode {",
             "light('light'),",
             "dark('dark');",
-            "static ColorsMode? parse($core.String? text)",
+            "static ColorsMode? parse($core.String? text) => switch (text) {",
+            "'light' => ColorsMode.light,",
             "ColorsMode get mode => ColorsMode.parse(settings.getString('colors.mode')) ?? ColorsMode.dark;",
             "void setMode(ColorsMode value) => settings.setString('colors.mode', value.value);",
             // Changes are a sealed type with a typed class per key.
             "sealed class DemoSettingsChange<T> {",
             "  const DemoSettingsChange(this.value);\n\n  final T value;",
+            // Changes compare by class and value, as in Rust.
+            "other.runtimeType == runtimeType && other is DemoSettingsChange && other.value == value;",
             "'colors.mode' => ColorsModeChange(ColorsMode.parse(change.stringValue) ?? ColorsMode.dark),",
             "final class NicknameChange extends DemoSettingsChange<$core.String?> {\n  const NicknameChange(super.value);\n\n  @$core.override\n  $core.String toString() => 'nickname = $value';\n}",
             "final class ColorsModeChange extends DemoSettingsChange<ColorsMode> {",
@@ -345,6 +352,7 @@ description = "Panel brightness."
         &[
             "$typed_data.Uint8List? assetLayout()",
             "void setAssetLayout",
+            "void setAssetLayoutFromFile($core.String path) => settings.setAssetFromFile('layout', path);",
             "import 'dart:typed_data' as $typed_data;",
             "'layout' => const AssetLayoutChange(),",
             "final class AssetLayoutChange extends DemoSettingsChange<$core.Null> {\n  const AssetLayoutChange() : super(null);",
@@ -436,7 +444,8 @@ fn a_name_the_generated_api_uses_gets_an_underscore() {
         &dart,
         &[
             "$core.bool? get settings_ =>",
-            "$core.bool? get schema_ =>",
+            // The schema text is private, so a key may be called `schema`.
+            "$core.bool? get schema =>",
             "$core.bool? get toString_ =>",
             "$core.bool? get edit_ =>",
             "$core.bool? get write =>",
@@ -639,7 +648,7 @@ description = "say \"hi\" for $5 in C:\\tmp"
             r#"'description = "say \\"hi\\" for \$5 in C:\\\\tmp"\n';"#,
         ],
     );
-    assert_eq!(dart_const(&dart, "schema"), schema.source());
+    assert_eq!(dart_const(&dart, "_schema"), schema.source());
 }
 
 /// A schema with managed and unmanaged keys and assets, in and out of a group.
