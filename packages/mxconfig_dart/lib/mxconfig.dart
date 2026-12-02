@@ -76,24 +76,21 @@ class Settings {
   /// Write [value] to [key]. The new value arrives on [watch], and a
   /// failure on [watchWriteFailed].
   void setString(String key, String value) =>
-      _write(() => _inner.setString(key: key, value: value));
+      edit().setString(key, value).write();
 
-  void setInt(String key, int value) =>
-      _write(() => _inner.setInt(key: key, value: value));
+  void setInt(String key, int value) => edit().setInt(key, value).write();
 
   void setDouble(String key, double value) =>
-      _write(() => _inner.setDouble(key: key, value: value));
+      edit().setDouble(key, value).write();
 
-  void setBool(String key, bool value) =>
-      _write(() => _inner.setBool(key: key, value: value));
+  void setBool(String key, bool value) => edit().setBool(key, value).write();
 
   /// Write a TOML value such as `35` or `[1, 2]` to [key].
   /// Throws if [value] isn't TOML.
-  void setToml(String key, String value) =>
-      _write(() => _inner.setToml(key: key, value: value));
+  void setToml(String key, String value) => edit().setToml(key, value).write();
 
   /// Unset [key], so a lower layer or the default applies.
-  void clear(String key) => _write(() => _inner.clear(key: key));
+  void clear(String key) => edit().clear(key).write();
 
   /// Edits to several keys, written together as one batch.
   SettingsEdit edit() => SettingsEdit._(this);
@@ -163,7 +160,7 @@ class Settings {
   }
 }
 
-/// Edits to several keys, written together by [write].
+/// Edits to several keys, written together by [write]. Each edit writes once.
 class SettingsEdit {
   SettingsEdit._(this._settings);
 
@@ -171,32 +168,29 @@ class SettingsEdit {
   final MxEdits _edits = MxEdits();
 
   SettingsEdit setString(String key, String value) =>
-      _add(() => _edits.setString(key: key, value: value));
+      this.._edits.setString(key: key, value: value);
 
   SettingsEdit setInt(String key, int value) =>
-      _add(() => _edits.setInt(key: key, value: value));
+      this.._edits.setInt(key: key, value: value);
 
   SettingsEdit setDouble(String key, double value) =>
-      _add(() => _edits.setDouble(key: key, value: value));
+      this.._edits.setDouble(key: key, value: value);
 
   SettingsEdit setBool(String key, bool value) =>
-      _add(() => _edits.setBool(key: key, value: value));
+      this.._edits.setBool(key: key, value: value);
 
   /// Set a TOML value such as `35` or `[1, 2]`. Throws if [value] isn't TOML.
   SettingsEdit setToml(String key, String value) =>
-      _add(() => _edits.setToml(key: key, value: value));
+      this.._edits.setToml(key: key, value: value);
 
-  SettingsEdit clear(String key) => _add(() => _edits.clear(key: key));
-
-  SettingsEdit _add(void Function() edit) {
-    edit();
-    return this;
-  }
+  SettingsEdit clear(String key) => this.._edits.clear(key: key);
 
   /// Write the edits as one batch. The result arrives as changes, or one
   /// failed write.
-  void write() =>
-      _settings._write(() => _settings._inner.write(edits: _edits));
+  void write() {
+    _settings._write(() => _settings._inner.write(edits: _edits));
+    _edits.dispose();
+  }
 }
 
 /// A write that failed: why, and what it touched.

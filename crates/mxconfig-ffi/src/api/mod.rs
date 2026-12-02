@@ -158,47 +158,10 @@ impl MxSettings {
         self.inner.get(&key).map(|value| value.to_string())
     }
 
-    /// Write `value` to `key`. A failure arrives as a `WriteFailed` outcome.
-    #[frb(sync)]
-    pub fn set_string(&self, key: String, value: String) {
-        self.inner.write(&[Edit::set(key, Value::String(value))]);
-    }
-
-    #[frb(sync)]
-    pub fn set_int(&self, key: String, value: i64) {
-        self.inner.write(&[Edit::set(key, Value::Integer(value))]);
-    }
-
-    #[frb(sync)]
-    pub fn set_double(&self, key: String, value: f64) {
-        self.inner.write(&[Edit::set(key, Value::Float(value))]);
-    }
-
-    #[frb(sync)]
-    pub fn set_bool(&self, key: String, value: bool) {
-        self.inner.write(&[Edit::set(key, Value::Boolean(value))]);
-    }
-
-    /// Write a TOML value such as `35` or `[1, 2]` to `key`. Throws if it isn't TOML.
-    #[frb(sync)]
-    pub fn set_toml(&self, key: String, value: String) -> Result<(), MxconfigException> {
-        let value = mxconfig::value::from_toml_str(&value).map_err(mxconfig::Error::from)?;
-        self.inner.write(&[Edit::set(key, value)]);
-        Ok(())
-    }
-
-    /// Unset `key`, so a lower layer or the default applies.
-    #[frb(sync)]
-    pub fn clear(&self, key: String) {
-        self.inner.write(&[Edit::clear(key)]);
-    }
-
-    /// Write `edits` as one batch. Nothing is written if there are none.
+    /// Write `edits` as one batch. A failure arrives as a `WriteFailed` outcome.
     #[frb(sync)]
     pub fn write(&self, edits: &MxEdits) {
-        if !edits.edits.is_empty() {
-            self.inner.write(&edits.edits);
-        }
+        self.inner.write(&edits.edits);
     }
 
     /// The bytes of asset `id`, or `null` when nothing sets it.

@@ -247,9 +247,9 @@ fn the_dart_face_is_typed_and_complete() {
             // An edit sets and clears keys by path, and writes them as one batch.
             "DemoSettingsEdit edit() => DemoSettingsEdit._(settings.edit());",
             "class DemoSettingsEdit {",
-            "DemoSettingsEdit colorsAccent($core.String value) => _add(() => _edit.setString('colors.accent', value));",
-            "DemoSettingsEdit colorsMode(ColorsMode value) => _add(() => _edit.setString('colors.mode', value.value));",
-            "DemoSettingsEdit clearNickname() => _add(() => _edit.clear('nickname'));",
+            "DemoSettingsEdit colorsAccent($core.String value) => this.._edit.setString('colors.accent', value);",
+            "DemoSettingsEdit colorsMode(ColorsMode value) => this.._edit.setString('colors.mode', value.value);",
+            "DemoSettingsEdit clearNickname() => this.._edit.clear('nickname');",
             "void write() => _edit.write();",
         ],
     );

@@ -54,16 +54,11 @@ class DisplaySettingsEdit {
 
   final $mx.SettingsEdit _edit;
 
-  DisplaySettingsEdit _add(void Function() edit) {
-    edit();
-    return this;
-  }
-
   /// Screen brightness in percent.
-  DisplaySettingsEdit brightness($core.int value) => _add(() => _edit.setInt('brightness', value));
+  DisplaySettingsEdit brightness($core.int value) => this.._edit.setInt('brightness', value);
 
   /// Unset `brightness`, so a lower layer or the default applies.
-  DisplaySettingsEdit clearBrightness() => _add(() => _edit.clear('brightness'));
+  DisplaySettingsEdit clearBrightness() => this.._edit.clear('brightness');
 
   /// Write the edits as one batch. The result arrives as changes, or one failed write.
   void write() => _edit.write();

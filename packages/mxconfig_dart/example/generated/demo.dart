@@ -139,52 +139,47 @@ class DemoSettingsEdit {
 
   final $mx.SettingsEdit _edit;
 
-  DemoSettingsEdit _add(void Function() edit) {
-    edit();
-    return this;
-  }
-
   /// The color the app highlights with.
-  DemoSettingsEdit colorsAccent($core.String value) => _add(() => _edit.setString('colors.accent', value));
+  DemoSettingsEdit colorsAccent($core.String value) => this.._edit.setString('colors.accent', value);
 
   /// Unset `colors.accent`, so a lower layer or the default applies.
-  DemoSettingsEdit clearColorsAccent() => _add(() => _edit.clear('colors.accent'));
+  DemoSettingsEdit clearColorsAccent() => this.._edit.clear('colors.accent');
 
   /// Corner radius in pixels.
-  DemoSettingsEdit colorsCornerRadius($core.int value) => _add(() => _edit.setInt('colors.corner_radius', value));
+  DemoSettingsEdit colorsCornerRadius($core.int value) => this.._edit.setInt('colors.corner_radius', value);
 
   /// Unset `colors.corner_radius`, so a lower layer or the default applies.
-  DemoSettingsEdit clearColorsCornerRadius() => _add(() => _edit.clear('colors.corner_radius'));
+  DemoSettingsEdit clearColorsCornerRadius() => this.._edit.clear('colors.corner_radius');
 
   /// Light or dark.
-  DemoSettingsEdit colorsMode(ColorsMode value) => _add(() => _edit.setString('colors.mode', value.value));
+  DemoSettingsEdit colorsMode(ColorsMode value) => this.._edit.setString('colors.mode', value.value);
 
   /// Unset `colors.mode`, so a lower layer or the default applies.
-  DemoSettingsEdit clearColorsMode() => _add(() => _edit.clear('colors.mode'));
+  DemoSettingsEdit clearColorsMode() => this.._edit.clear('colors.mode');
 
   /// Interface scale factor.
-  DemoSettingsEdit colorsScale($core.double value) => _add(() => _edit.setDouble('colors.scale', value));
+  DemoSettingsEdit colorsScale($core.double value) => this.._edit.setDouble('colors.scale', value);
 
   /// Unset `colors.scale`, so a lower layer or the default applies.
-  DemoSettingsEdit clearColorsScale() => _add(() => _edit.clear('colors.scale'));
+  DemoSettingsEdit clearColorsScale() => this.._edit.clear('colors.scale');
 
   /// When the app last ran; unset on its first launch.
-  DemoSettingsEdit lastSeen($core.String value) => _add(() => _edit.setToml('last_seen', value));
+  DemoSettingsEdit lastSeen($core.String value) => this.._edit.setToml('last_seen', value);
 
   /// Unset `last_seen`, so a lower layer or the default applies.
-  DemoSettingsEdit clearLastSeen() => _add(() => _edit.clear('last_seen'));
+  DemoSettingsEdit clearLastSeen() => this.._edit.clear('last_seen');
 
   /// Shown in the title bar; unset until the user picks one.
-  DemoSettingsEdit nickname($core.String value) => _add(() => _edit.setString('nickname', value));
+  DemoSettingsEdit nickname($core.String value) => this.._edit.setString('nickname', value);
 
   /// Unset `nickname`, so a lower layer or the default applies.
-  DemoSettingsEdit clearNickname() => _add(() => _edit.clear('nickname'));
+  DemoSettingsEdit clearNickname() => this.._edit.clear('nickname');
 
   /// Log extra detail. `$MECHANIX_DEMO_VERBOSE` overrides it.
-  DemoSettingsEdit verbose($core.bool value) => _add(() => _edit.setBool('verbose', value));
+  DemoSettingsEdit verbose($core.bool value) => this.._edit.setBool('verbose', value);
 
   /// Unset `verbose`, so a lower layer or the default applies.
-  DemoSettingsEdit clearVerbose() => _add(() => _edit.clear('verbose'));
+  DemoSettingsEdit clearVerbose() => this.._edit.clear('verbose');
 
   /// Write the edits as one batch. The result arrives as changes, or one failed write.
   void write() => _edit.write();

@@ -41,7 +41,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1046662249;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1694227152;
 
 // Section: executor
 
@@ -503,55 +503,6 @@ fn wire__crate__api__MxSettings_authorize_impl(
                     api_manifest_toml,
                     api_write,
                 )?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__MxSettings_clear_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "MxSettings_clear",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let mut api_that_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_that, 0, false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>({
-                    crate::api::MxSettings::clear(&*api_that_guard, api_key);
-                })?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -1128,255 +1079,6 @@ fn wire__crate__api__MxSettings_set_asset_file_impl(
                 let api_that_guard = api_that_guard.unwrap();
                 let output_ok =
                     crate::api::MxSettings::set_asset_file(&*api_that_guard, api_id, api_path)?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__MxSettings_set_bool_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "MxSettings_set_bool",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_value = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let mut api_that_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_that, 0, false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>({
-                    crate::api::MxSettings::set_bool(&*api_that_guard, api_key, api_value);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__MxSettings_set_double_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "MxSettings_set_double",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_value = <f64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let mut api_that_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_that, 0, false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>({
-                    crate::api::MxSettings::set_double(&*api_that_guard, api_key, api_value);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__MxSettings_set_int_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "MxSettings_set_int",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_value = <i64>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let mut api_that_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_that, 0, false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>({
-                    crate::api::MxSettings::set_int(&*api_that_guard, api_key, api_value);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__MxSettings_set_string_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "MxSettings_set_string",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_value = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, ()>((move || {
-                let mut api_that_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_that, 0, false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_that_guard = api_that_guard.unwrap();
-                let output_ok = Ok::<_, ()>({
-                    crate::api::MxSettings::set_string(&*api_that_guard, api_key, api_value);
-                })?;
-                std::result::Result::Ok(output_ok)
-            })())
-        },
-    )
-}
-fn wire__crate__api__MxSettings_set_toml_impl(
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "MxSettings_set_toml",
-            port: None,
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_that = <RustOpaqueMoi<
-                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>,
-            >>::sse_decode(&mut deserializer);
-            let api_key = <String>::sse_decode(&mut deserializer);
-            let api_value = <String>::sse_decode(&mut deserializer);
-            deserializer.end();
-            transform_result_sse::<_, crate::api::MxconfigException>((move || {
-                let mut api_that_guard = None;
-                let decode_indices_ =
-                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
-                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
-                            &api_that, 0, false,
-                        ),
-                    ]);
-                for i in decode_indices_ {
-                    match i {
-                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
-                        _ => unreachable!(),
-                    }
-                }
-                let api_that_guard = api_that_guard.unwrap();
-                let output_ok =
-                    crate::api::MxSettings::set_toml(&*api_that_guard, api_key, api_value)?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -3132,45 +2834,39 @@ fn pde_ffi_dispatcher_sync_impl(
         8 => wire__crate__api__MxEdits_set_toml_impl(ptr, rust_vec_len, data_len),
         9 => wire__crate__api__MxSettings_asset_impl(ptr, rust_vec_len, data_len),
         10 => wire__crate__api__MxSettings_authorize_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__MxSettings_clear_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__MxSettings_describe_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__MxSettings_diagnostics_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__MxSettings_get_bool_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__MxSettings_get_double_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__MxSettings_get_int_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__MxSettings_get_string_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__MxSettings_get_toml_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__MxSettings_namespace_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__MxSettings_remove_asset_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__MxSettings_revision_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__MxSettings_set_asset_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__MxSettings_set_asset_file_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__MxSettings_set_bool_impl(ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__MxSettings_set_double_impl(ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__MxSettings_set_int_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__MxSettings_set_string_impl(ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__MxSettings_set_toml_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__MxSettings_state_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__MxSettings_write_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__source__MxSource_create_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__source__MxSource_embed_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__source__MxSource_open_schema_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__source__MxSource_outcomes_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__source__MxSource_request_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__source__MxSource_rescan_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__source__MxSource_set_app_impl(ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__source__MxSource_take_watch_dirs_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__source__MxSource_touched_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__source__MxSource_transport_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__source__MxSource_with_user_dir_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__source__MxTransport_close_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__source__MxTransport_fail_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__source__MxTransport_reach_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__source__MxTransport_reply_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__source__MxTransport_rules_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__source__MxTransport_signal_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__source__MxTransport_take_calls_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__source__MxTransport_take_released_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__MxSettings_describe_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__MxSettings_diagnostics_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__MxSettings_get_bool_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__MxSettings_get_double_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__MxSettings_get_int_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__MxSettings_get_string_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__MxSettings_get_toml_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__MxSettings_namespace_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__MxSettings_remove_asset_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__MxSettings_revision_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__MxSettings_set_asset_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__MxSettings_set_asset_file_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__MxSettings_state_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__MxSettings_write_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__source__MxSource_create_impl(ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__source__MxSource_embed_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__source__MxSource_open_schema_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__source__MxSource_outcomes_impl(ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__source__MxSource_request_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__source__MxSource_rescan_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__source__MxSource_set_app_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__source__MxSource_take_watch_dirs_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__source__MxSource_touched_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__source__MxSource_transport_impl(ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__source__MxSource_with_user_dir_impl(ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__source__MxTransport_close_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__source__MxTransport_fail_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__source__MxTransport_reach_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__source__MxTransport_reply_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__source__MxTransport_rules_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__source__MxTransport_signal_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__source__MxTransport_take_calls_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__source__MxTransport_take_released_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

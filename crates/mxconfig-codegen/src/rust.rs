@@ -89,19 +89,17 @@ pub mod {module} {{
             .map(|key| accessors(key, &mut scope, &[]))
             .collect::<Result<_, _>>()?;
         groups += &format!(
-            r#"
+            r"
 /// The `{id}` group of `{ns}`.
 #[derive(Debug, Clone)]
-#[allow(dead_code, reason = "an app may use only part of a client")]
 pub struct {group_ty} {{
     settings: ::mxconfig::Settings,
 }}
 
-#[allow(dead_code, reason = "an app may use only part of a client")]
 impl {group_ty} {{
 {keys}
 }}
-"#,
+",
             id = doc(&group.id),
             keys = keys.trim_end()
         );
@@ -146,8 +144,7 @@ const NS_MEMBERS: &[&str] = &["settings", "edit"];
 
 /// The edit builder, with a setter and clearer per key that isn't managed.
 fn edit(schema: &Schema) -> Result<String, String> {
-    let ty = "Edit";
-    let mut scope = Scope::new(format!("`{ty}`"));
+    let mut scope = Scope::new("`Edit`");
     let mut methods = String::new();
     for key in schema.keys().iter().filter(|key| !key.managed) {
         let owner = owner("key", &key.path);
@@ -177,18 +174,15 @@ fn edit(schema: &Schema) -> Result<String, String> {
 /// Edits to `{ns}`, written together by `write`.
 #[derive(Debug, Clone)]
 #[must_use = "nothing is written until `write`"]
-pub struct {ty} {{
+pub struct Edit {{
     settings: ::mxconfig::Settings,
     edits: ::std::vec::Vec<::mxconfig::Edit>,
 }}
 
-#[allow(dead_code, reason = "an app may use only part of a client")]
-impl {ty} {{
+impl Edit {{
 {methods}    /// Write the edits as one batch. The result arrives as changes or one failed write.
     pub fn write(self) {{
-        if !self.edits.is_empty() {{
-            self.settings.write(&self.edits);
-        }}
+        self.settings.write(&self.edits);
     }}
 }}
 "#,
@@ -224,14 +218,12 @@ fn enumeration(key: &KeySchema, ty: &str, values: &[String]) -> Result<String, S
         None => "Debug, Clone, Copy, PartialEq, Eq",
     };
     Ok(format!(
-        r#"
+        r"
 /// The values `{path}` accepts.
 #[derive({derive})]
-#[allow(dead_code, reason = "an app may use only part of a client")]
 pub enum {ty} {{
 {decls}}}
 
-#[allow(dead_code, reason = "an app may use only part of a client")]
 impl {ty} {{
     /// The value as written in the schema.
     pub fn as_str(self) -> &'static str {{
@@ -246,7 +238,7 @@ impl {ty} {{
         }}
     }}
 }}
-"#,
+",
         path = doc(&key.path),
     ))
 }

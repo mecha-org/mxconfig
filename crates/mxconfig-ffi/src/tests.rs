@@ -2,7 +2,7 @@
 
 use crate::api::source::{MxArg, MxArgKind, MxOutcome, MxOutcomeKind};
 use crate::api::source::{MxSource, MxTransport};
-use crate::api::{Change, MxSettings, MxStateKind, MxconfigException};
+use crate::api::{Change, MxEdits, MxSettings, MxStateKind, MxconfigException};
 use tempfile::TempDir;
 
 const SCHEMA: &str = r##"
@@ -54,6 +54,13 @@ fn open(dir: &TempDir, schema: &str) -> (MxSource, MxSettings) {
     (source, settings)
 }
 
+/// Write the edits `add` makes as one batch, as Dart's setters do.
+fn put(settings: &MxSettings, add: impl FnOnce(&mut MxEdits)) {
+    let mut edits = MxEdits::new();
+    add(&mut edits);
+    settings.write(&edits);
+}
+
 /// Write the user layer's file under `dir`, as an outside editor would.
 fn write_user(dir: &TempDir, toml: &str) {
     let path = dir.path().join("org.mechanix.demo");
@@ -84,7 +91,9 @@ fn reads_defaults_and_writes_typed_values() {
     );
 
     // A local write finishes immediately.
-    settings.set_string("colors.accent".into(), "#ff0000".into());
+    put(&settings, |e| {
+        e.set_string("colors.accent".into(), "#ff0000".into());
+    });
     let changes = landed(&source);
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].key, "colors.accent");
@@ -94,10 +103,12 @@ fn reads_defaults_and_writes_typed_values() {
         Some("#ff0000".to_string())
     );
 
-    settings.set_int("colors.corner_radius".into(), 20);
-    settings.set_double("colors.scale".into(), 1.5);
-    settings.set_bool("verbose".into(), true);
-    landed(&source);
+    put(&settings, |e| {
+        e.set_int("colors.corner_radius".into(), 20);
+        e.set_double("colors.scale".into(), 1.5);
+        e.set_bool("verbose".into(), true);
+    });
+    assert_eq!(landed(&source).len(), 3, "one batch, a change per key");
     assert_eq!(settings.get_int("colors.corner_radius".into()), Some(20));
     assert_eq!(settings.get_double("colors.scale".into()), Some(1.5));
     assert_eq!(settings.get_bool("verbose".into()), Some(true));
@@ -134,18 +145,22 @@ fn refuses_bad_values_and_reports_changes_on_removal() {
     let dir = TempDir::new().unwrap();
     let (source, settings) = open(&dir, SCHEMA);
 
-    settings.set_int("colors.corner_radius".into(), 99);
+    put(&settings, |e| e.set_int("colors.corner_radius".into(), 99));
     refused(&source);
-    settings.set_int("colors.accent".into(), 5);
+    put(&settings, |e| e.set_int("colors.accent".into(), 5));
     refused(&source);
-    settings.set_bool("nope.nope".into(), true);
+    put(&settings, |e| e.set_bool("nope.nope".into(), true));
     refused(&source);
-    settings.set_string("colors.mode".into(), "sepia".into());
+    put(&settings, |e| {
+        e.set_string("colors.mode".into(), "sepia".into());
+    });
     refused(&source);
 
-    settings.set_string("colors.accent".into(), "#ff0000".into());
+    put(&settings, |e| {
+        e.set_string("colors.accent".into(), "#ff0000".into());
+    });
     landed(&source);
-    settings.clear("colors.accent".into());
+    put(&settings, |e| e.clear("colors.accent".into()));
     let removed = landed(&source);
     assert_eq!(removed.len(), 1);
     assert_eq!(removed[0].value, Some("\"#7aa2f7\"".to_string()));
@@ -475,11 +490,13 @@ fn describe_marks_managed_keys() {
 fn every_setter_fails_for_a_managed_key() {
     let dir = TempDir::new().unwrap();
     let (source, settings) = open(&dir, MANAGED);
-    settings.set_int("brightness".into(), 1);
-    settings.set_toml("brightness".into(), "1".into()).unwrap();
-    settings.clear("brightness".into());
-    settings.set_string("lock".into(), "on".into());
-    settings.clear("lock".into());
+    put(&settings, |e| e.set_int("brightness".into(), 1));
+    put(&settings, |e| {
+        e.set_toml("brightness".into(), "1".into()).unwrap();
+    });
+    put(&settings, |e| e.clear("brightness".into()));
+    put(&settings, |e| e.set_string("lock".into(), "on".into()));
+    put(&settings, |e| e.clear("lock".into()));
     let outcomes = source.outcomes();
     assert_eq!(outcomes.len(), 5, "{outcomes:?}");
     for outcome in &outcomes {
@@ -491,7 +508,7 @@ fn every_setter_fails_for_a_managed_key() {
     assert_eq!(settings.get_int("brightness".into()), Some(50));
 
     // An unmanaged key beside it writes as usual.
-    settings.set_int("volume".into(), 10);
+    put(&settings, |e| e.set_int("volume".into(), 10));
     landed(&source);
     assert_eq!(settings.get_int("volume".into()), Some(10));
 }

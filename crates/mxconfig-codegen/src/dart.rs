@@ -102,6 +102,7 @@ class {group_ty} {{
     }
 
     let body = body.trim_end();
+    let edit_ty = types.claim(format!("{ns_ty}Edit"), "the edit builder")?;
     out += &format!(
         r"
 /// The namespace this client reads and writes.
@@ -132,16 +133,14 @@ class {ns_ty} {{
 {edit}{groups}{changes}",
         lit = string(ns),
         source = lines(schema.source()),
-        edit_ty = types.claim(format!("{ns_ty}Edit"), "the edit builder")?,
-        edit = edit(schema, &ns_ty)?,
+        edit = edit(schema, &edit_ty)?,
         changes = changes(schema, &ns_ty, &mut types)?,
     );
     Ok(out)
 }
 
 /// The edit builder, with a setter and clearer per key that isn't managed.
-fn edit(schema: &Schema, ns_ty: &str) -> Result<String, String> {
-    let ty = format!("{ns_ty}Edit");
+fn edit(schema: &Schema, ty: &str) -> Result<String, String> {
     let mut scope = Scope::new(format!("`{ty}`"));
     let mut methods = String::new();
     for key in schema.keys().iter().filter(|key| !key.managed) {
@@ -153,10 +152,10 @@ fn edit(schema: &Schema, ns_ty: &str) -> Result<String, String> {
         let (doc, lit) = (key_doc(key), string(&key.path));
         methods += &format!(
             r"  /// {doc}
-  {ty} {name}({param} value) => _add(() => _edit.{write});
+  {ty} {name}({param} value) => this.._edit.{write};
 
   /// Unset `{path}`, so a lower layer or the default applies.
-  {ty} {clear}() => _add(() => _edit.clear({lit}));
+  {ty} {clear}() => this.._edit.clear({lit});
 
 ",
             path = crate::doc(&key.path),
@@ -169,11 +168,6 @@ class {ty} {{
   {ty}._(this._edit);
 
   final $mx.SettingsEdit _edit;
-
-  {ty} _add(void Function() edit) {{
-    edit();
-    return this;
-  }}
 
 {methods}  /// Write the edits as one batch. The result arrives as changes, or one failed write.
   void write() => _edit.write();

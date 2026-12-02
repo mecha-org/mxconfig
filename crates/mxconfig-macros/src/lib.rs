@@ -22,7 +22,7 @@ fn with_crate(code: TokenStream, krate: &TokenStream) -> TokenStream {
     let mut out: Vec<TokenTree> = Vec::new();
     for token in code {
         match token {
-            TokenTree::Ident(name) if name.to_string() == "mxconfig" && after_path_sep(&out) => {
+            TokenTree::Ident(name) if after_path_sep(&out) && name.to_string() == "mxconfig" => {
                 out.truncate(out.len() - 2);
                 out.extend(krate.clone());
             }
