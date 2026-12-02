@@ -199,13 +199,13 @@ An app that reads shared settings also needs a [manifest](reference.md#manifests
 
 ## Ship it
 
-What an app's package installs, for `org.mechanix.demo` with `dir = "mechanix-demo"` and a `layout` asset:
+What an app's package installs, for `org.mechanix.demo` with `dir = "mechanix/demo"` and a `layout` asset:
 
 | File | Installed as | Needed |
 | --- | --- | --- |
 | The schema | `/usr/share/mxconfig/schemas/org.mechanix.demo.toml` | Always |
-| Default values | `/usr/lib/mechanix-demo/config.toml` | Only if they differ from the schema's defaults |
-| Default assets | `/usr/lib/mechanix-demo/layout.yaml` | For each asset the app needs a file for |
+| Default values | `/usr/lib/mechanix/demo/config.toml` | Only if they differ from the schema's defaults |
+| Default assets | `/usr/lib/mechanix/demo/layout.yaml` | For each asset the app needs a file for |
 | A manifest | `/usr/share/mxconfig/manifests/<app id>.toml` | If the app uses shared namespaces, or another app's |
 
 - **The schema.** Install the same file the client was generated from. The app itself doesn't need it installed, but the CLI, settings UIs and the daemon do.

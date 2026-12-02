@@ -23,7 +23,7 @@ The details behind [getting started](getting-started.md).
 - **Defaults:** a key without a `default` starts unset.
 - **Groups:** `[keys.colors.accent]` is in group `colors`. `[keys.verbose]` is ungrouped. `order` sorts groups and keys, with ungrouped keys last. Every group needs a `label`.
 - **Managed:** `managed = true` on a key or asset means only vendor and admin files set it. See [classes](#namespaces-and-classes).
-- **Directory:** an app schema may set `dir = "mechanix-demo"` to name its config directory. It defaults to the namespace id.
+- **Directory:** an app schema may set `dir` to name its config directory in each layer. It defaults to the namespace id. It may nest, so `dir = "mechanix/demo"` keeps a vendor's apps together under `~/.config/mechanix/`.
 - **Retired:** `[retired]` lists `keys` and asset file paths (`assets`) the schema no longer uses. They can't be declared again, and `mxconfig prune` removes them.
 
 Install a schema as `<namespace>.toml` on the [schema search path](#where-files-live). `mxconfig check` with no arguments validates every installed schema.

@@ -225,7 +225,7 @@ impl AssetSchema {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Schema {
     namespace: String,
-    /// An app namespace's directory name. Defaults to the namespace id.
+    /// An app namespace's directory, relative to each layer. Defaults to the namespace id.
     dir: Option<String>,
     backend: Option<Backend>,
     version: u32,
@@ -294,9 +294,9 @@ impl Schema {
             return Err(invalid(message));
         }
         if let Some(dir) = &raw.dir
-            && !one_name(dir)
+            && !dir.split('/').all(one_name)
         {
-            return Err(invalid(format!("`dir` `{dir}` is not one directory name")));
+            return Err(invalid(format!("`dir` `{dir}` is not a relative path")));
         }
 
         let assets: Vec<AssetSchema> = raw
@@ -356,7 +356,7 @@ impl Schema {
         &self.source
     }
 
-    /// The directory name an app namespace uses in each layer.
+    /// The directory an app namespace uses in each layer.
     #[doc(hidden)]
     pub fn dir(&self) -> &str {
         self.dir.as_deref().unwrap_or(&self.namespace)

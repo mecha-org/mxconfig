@@ -187,11 +187,24 @@ fn an_app_keeps_its_own_directory_and_a_shared_namespace_lives_in_mxconfigs() {
         "a watch never climbs to the base"
     );
 
-    // Only app namespaces may set `dir`, and only to a single name.
+    // Only app namespaces may set `dir`, and only to a relative path.
     let shared_dir = "namespace = \"org.mechanix.desktop.x\"\nversion = 1\ndir = \"x\"\n";
     assert!(Schema::parse(shared_dir).is_err());
-    let nested = "namespace = \"org.mechanix.calc\"\nversion = 1\ndir = \"a/b\"\n";
-    assert!(Schema::parse(nested).is_err());
+    for dir in ["", "/a", "a/", "a//b", "./a", "a/../b", ".."] {
+        let schema = format!("namespace = \"org.mechanix.calc\"\nversion = 1\ndir = \"{dir}\"\n");
+        assert!(Schema::parse(&schema).is_err(), "{dir:?}");
+    }
+}
+
+/// A `dir` may nest, so a vendor's apps can share a parent directory.
+#[test]
+fn an_app_directory_may_nest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let schema = SCHEMA.replace("version = 1", "version = 1\ndir = \"mechanix/demo\"");
+    let settings = common::load_in(tmp.path(), Schema::parse(&schema).unwrap()).unwrap();
+    settings.set("a", Value::Integer(1)).unwrap();
+    let file = tmp.path().join("mechanix/demo/config.toml");
+    assert_eq!(fs::read_to_string(file).unwrap(), "a = 1\n");
 }
 
 /// A Flatpak app's files follow its deploy's `active` link.
