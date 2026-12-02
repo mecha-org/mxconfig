@@ -53,6 +53,53 @@ impl From<anyhow::Error> for MxconfigException {
     }
 }
 
+/// Edits to several keys, for `MxSettings::write`.
+#[frb(opaque)]
+#[derive(Debug, Default)]
+pub struct MxEdits {
+    edits: Vec<Edit>,
+}
+
+impl MxEdits {
+    #[frb(sync)]
+    pub fn new() -> MxEdits {
+        MxEdits::default()
+    }
+
+    #[frb(sync)]
+    pub fn set_string(&mut self, key: String, value: String) {
+        self.edits.push(Edit::set(key, Value::String(value)));
+    }
+
+    #[frb(sync)]
+    pub fn set_int(&mut self, key: String, value: i64) {
+        self.edits.push(Edit::set(key, Value::Integer(value)));
+    }
+
+    #[frb(sync)]
+    pub fn set_double(&mut self, key: String, value: f64) {
+        self.edits.push(Edit::set(key, Value::Float(value)));
+    }
+
+    #[frb(sync)]
+    pub fn set_bool(&mut self, key: String, value: bool) {
+        self.edits.push(Edit::set(key, Value::Boolean(value)));
+    }
+
+    /// Set a TOML value such as `35` or `[1, 2]`. Throws if it isn't TOML.
+    #[frb(sync)]
+    pub fn set_toml(&mut self, key: String, value: String) -> Result<(), MxconfigException> {
+        let value = mxconfig::value::from_toml_str(&value).map_err(mxconfig::Error::from)?;
+        self.edits.push(Edit::set(key, value));
+        Ok(())
+    }
+
+    #[frb(sync)]
+    pub fn clear(&mut self, key: String) {
+        self.edits.push(Edit::clear(key));
+    }
+}
+
 /// A loaded namespace.
 #[derive(Debug)]
 pub struct MxSettings {
@@ -144,6 +191,14 @@ impl MxSettings {
     #[frb(sync)]
     pub fn clear(&self, key: String) {
         self.inner.write(&[Edit::clear(key)]);
+    }
+
+    /// Write `edits` as one batch. Nothing is written if there are none.
+    #[frb(sync)]
+    pub fn write(&self, edits: &MxEdits) {
+        if !edits.edits.is_empty() {
+            self.inner.write(&edits.edits);
+        }
     }
 
     /// The bytes of asset `id`, or `null` when nothing sets it.

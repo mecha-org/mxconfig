@@ -74,7 +74,7 @@ For `org.mechanix.demo`, Rust gets `DemoSettings` and a module `demo_settings` w
 
 - **`DemoSettings`**, the handle. It has one accessor per group, such as `colors()`, and `settings()`, the untyped `Settings` underneath, for the schema, revision, diagnostics and [state](#handle-state).
 - **`demo_settings::Colors`**, with `accent()`, `set_accent(..)` and `clear_accent()` for each key. A managed key only has the getter. Setters return nothing: the result arrives as an event.
-- **`demo_settings::Edit`**, from `demo.edit()`, to write several keys as one batch: `demo.edit().colors_accent("#ff0000").clear_nickname().write()`. Each key that isn't managed has a setter named by its path, and a `clear_` one. Rust only for now.
+- **`demo_settings::Edit`**, from `demo.edit()`, to write several keys as one batch: `demo.edit().colors_accent("#ff0000").clear_nickname().write()`. Each key that isn't managed has a setter named by its path, and a `clear_` one. In Dart it's `DemoSettingsEdit`, as in `demo.edit().colorsAccent('#ff0000').clearNickname().write()`.
 - **`demo_settings::Change`**, one variant per key with its type, such as `ColorsAccent(String)`, plus `Asset<Id>` for each asset. In Dart it's `DemoSettingsChange`.
 - **`demo_settings::ColorsMode`**, a real enum with `as_str()` and `parse()`.
 - **Return types:** keys with a default return `T`. Keys without one return `Option<T>`, or `T?` in Dart. Arrays return `Vec<mxconfig::Value>`, and maps `mxconfig::Table`.
@@ -190,6 +190,7 @@ final settings = demo.settings;  // or: await Settings.openIn(userDir: dir, sche
 settings.getString('colors.accent');   // also getInt, getDouble, getBool, getToml
 settings.setString('colors.accent', '#ff0000');
 settings.clear('colors.accent');
+settings.edit().setString('colors.accent', '#ff0000').clear('nickname').write();  // one batch
 
 settings.asset('layout');              // Uint8List?, null when nothing sets it
 settings.setAsset('layout', bytes);

@@ -95,6 +95,9 @@ class Settings {
   /// Unset [key], so a lower layer or the default applies.
   void clear(String key) => _write(() => _inner.clear(key: key));
 
+  /// Edits to several keys, written together as one batch.
+  SettingsEdit edit() => SettingsEdit._(this);
+
   /// Start a write, then send it on.
   void _write(void Function() start) {
     start();
@@ -158,6 +161,42 @@ class Settings {
     _inner.dispose();
     _source.drain();
   }
+}
+
+/// Edits to several keys, written together by [write].
+class SettingsEdit {
+  SettingsEdit._(this._settings);
+
+  final Settings _settings;
+  final MxEdits _edits = MxEdits();
+
+  SettingsEdit setString(String key, String value) =>
+      _add(() => _edits.setString(key: key, value: value));
+
+  SettingsEdit setInt(String key, int value) =>
+      _add(() => _edits.setInt(key: key, value: value));
+
+  SettingsEdit setDouble(String key, double value) =>
+      _add(() => _edits.setDouble(key: key, value: value));
+
+  SettingsEdit setBool(String key, bool value) =>
+      _add(() => _edits.setBool(key: key, value: value));
+
+  /// Set a TOML value such as `35` or `[1, 2]`. Throws if [value] isn't TOML.
+  SettingsEdit setToml(String key, String value) =>
+      _add(() => _edits.setToml(key: key, value: value));
+
+  SettingsEdit clear(String key) => _add(() => _edits.clear(key: key));
+
+  SettingsEdit _add(void Function() edit) {
+    edit();
+    return this;
+  }
+
+  /// Write the edits as one batch. The result arrives as changes, or one
+  /// failed write.
+  void write() =>
+      _settings._write(() => _settings._inner.write(edits: _edits));
 }
 
 /// A write that failed: why, and what it touched.

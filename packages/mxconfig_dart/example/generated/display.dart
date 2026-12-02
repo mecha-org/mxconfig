@@ -36,6 +36,9 @@ class DisplaySettings {
   $core.Stream<DisplaySettingsChange> changes() =>
       settings.watchTyped(DisplaySettingsChange.from, DisplaySettingsChange.fromAsset);
 
+  /// Edits to several keys, written together as one batch.
+  DisplaySettingsEdit edit() => DisplaySettingsEdit._(settings.edit());
+
   /// Screen brightness in percent.
   $core.int get brightness => settings.getInt('brightness') ?? 80;
 
@@ -43,6 +46,27 @@ class DisplaySettings {
 
   /// Unset it, so a lower layer or the default applies.
   void clearBrightness() => settings.clear('brightness');
+}
+
+/// Edits to `org.mechanix.desktop.display`, written together by [write].
+class DisplaySettingsEdit {
+  DisplaySettingsEdit._(this._edit);
+
+  final $mx.SettingsEdit _edit;
+
+  DisplaySettingsEdit _add(void Function() edit) {
+    edit();
+    return this;
+  }
+
+  /// Screen brightness in percent.
+  DisplaySettingsEdit brightness($core.int value) => _add(() => _edit.setInt('brightness', value));
+
+  /// Unset `brightness`, so a lower layer or the default applies.
+  DisplaySettingsEdit clearBrightness() => _add(() => _edit.clear('brightness'));
+
+  /// Write the edits as one batch. The result arrives as changes, or one failed write.
+  void write() => _edit.write();
 }
 
 /// A change in `org.mechanix.desktop.display`, holding the key's new value in its type.

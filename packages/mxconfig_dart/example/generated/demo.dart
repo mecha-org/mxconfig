@@ -103,6 +103,9 @@ class DemoSettings {
   $core.Stream<DemoSettingsChange> changes() =>
       settings.watchTyped(DemoSettingsChange.from, DemoSettingsChange.fromAsset);
 
+  /// Edits to several keys, written together as one batch.
+  DemoSettingsEdit edit() => DemoSettingsEdit._(settings.edit());
+
   Colors get colors => Colors(settings);
 
   /// When the app last ran; unset on its first launch.
@@ -128,6 +131,63 @@ class DemoSettings {
 
   /// Unset it, so a lower layer or the default applies.
   void clearVerbose() => settings.clear('verbose');
+}
+
+/// Edits to `org.mechanix.demo`, written together by [write].
+class DemoSettingsEdit {
+  DemoSettingsEdit._(this._edit);
+
+  final $mx.SettingsEdit _edit;
+
+  DemoSettingsEdit _add(void Function() edit) {
+    edit();
+    return this;
+  }
+
+  /// The color the app highlights with.
+  DemoSettingsEdit colorsAccent($core.String value) => _add(() => _edit.setString('colors.accent', value));
+
+  /// Unset `colors.accent`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsAccent() => _add(() => _edit.clear('colors.accent'));
+
+  /// Corner radius in pixels.
+  DemoSettingsEdit colorsCornerRadius($core.int value) => _add(() => _edit.setInt('colors.corner_radius', value));
+
+  /// Unset `colors.corner_radius`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsCornerRadius() => _add(() => _edit.clear('colors.corner_radius'));
+
+  /// Light or dark.
+  DemoSettingsEdit colorsMode(ColorsMode value) => _add(() => _edit.setString('colors.mode', value.value));
+
+  /// Unset `colors.mode`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsMode() => _add(() => _edit.clear('colors.mode'));
+
+  /// Interface scale factor.
+  DemoSettingsEdit colorsScale($core.double value) => _add(() => _edit.setDouble('colors.scale', value));
+
+  /// Unset `colors.scale`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsScale() => _add(() => _edit.clear('colors.scale'));
+
+  /// When the app last ran; unset on its first launch.
+  DemoSettingsEdit lastSeen($core.String value) => _add(() => _edit.setToml('last_seen', value));
+
+  /// Unset `last_seen`, so a lower layer or the default applies.
+  DemoSettingsEdit clearLastSeen() => _add(() => _edit.clear('last_seen'));
+
+  /// Shown in the title bar; unset until the user picks one.
+  DemoSettingsEdit nickname($core.String value) => _add(() => _edit.setString('nickname', value));
+
+  /// Unset `nickname`, so a lower layer or the default applies.
+  DemoSettingsEdit clearNickname() => _add(() => _edit.clear('nickname'));
+
+  /// Log extra detail. `$MECHANIX_DEMO_VERBOSE` overrides it.
+  DemoSettingsEdit verbose($core.bool value) => _add(() => _edit.setBool('verbose', value));
+
+  /// Unset `verbose`, so a lower layer or the default applies.
+  DemoSettingsEdit clearVerbose() => _add(() => _edit.clear('verbose'));
+
+  /// Write the edits as one batch. The result arrives as changes, or one failed write.
+  void write() => _edit.write();
 }
 
 /// The `colors` group of `org.mechanix.demo`.

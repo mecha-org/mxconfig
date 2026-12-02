@@ -65,6 +65,27 @@ void main() {
     expect(demo.nickname, isNull);
   });
 
+  test('an edit writes several keys as one batch', () async {
+    final demo = await open();
+    demo.setNickname('aux');
+    final before = demo.settings.revision;
+    demo
+        .edit()
+        .colorsAccent('#ff0000')
+        .colorsMode(ColorsMode.light)
+        .verbose(true)
+        .clearNickname()
+        .write();
+    expect(demo.colors.accent, '#ff0000');
+    expect(demo.colors.mode, ColorsMode.light);
+    expect(demo.verbose, isTrue);
+    expect(demo.nickname, isNull);
+    expect(demo.settings.revision, before + 1, reason: 'one write');
+
+    demo.edit().write();
+    expect(demo.settings.revision, before + 1, reason: 'nothing to write');
+  });
+
   test('a datetime key writes and reads its TOML text', () async {
     final demo = await open();
     expect(demo.lastSeen, isNull);

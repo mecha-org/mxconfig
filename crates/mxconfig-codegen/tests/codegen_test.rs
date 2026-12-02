@@ -244,6 +244,13 @@ fn the_dart_face_is_typed_and_complete() {
             // No default means a nullable getter. Arrays are read as TOML text.
             "$core.String? get nickname => settings.getString('nickname');",
             "$core.String? get recent => settings.getToml('recent');",
+            // An edit sets and clears keys by path, and writes them as one batch.
+            "DemoSettingsEdit edit() => DemoSettingsEdit._(settings.edit());",
+            "class DemoSettingsEdit {",
+            "DemoSettingsEdit colorsAccent($core.String value) => _add(() => _edit.setString('colors.accent', value));",
+            "DemoSettingsEdit colorsMode(ColorsMode value) => _add(() => _edit.setString('colors.mode', value.value));",
+            "DemoSettingsEdit clearNickname() => _add(() => _edit.clear('nickname'));",
+            "void write() => _edit.write();",
         ],
     );
     // Schema and changes are reached through `settings` and `changes()`.
@@ -431,6 +438,10 @@ fn a_name_the_generated_api_uses_gets_an_underscore() {
             "$core.bool? get settings_ =>",
             "$core.bool? get schema_ =>",
             "$core.bool? get toString_ =>",
+            "$core.bool? get edit_ =>",
+            "$core.bool? get write =>",
+            "DemoSettingsEdit write_($core.bool value) =>",
+            "DemoSettingsEdit edit($core.bool value) =>",
         ],
     );
 }

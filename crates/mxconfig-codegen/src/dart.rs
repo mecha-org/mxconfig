@@ -20,7 +20,7 @@ const KEYWORDS: &[&str] = &[
 const OBJECT: &[&str] = &["hashCode", "noSuchMethod", "runtimeType", "toString"];
 
 /// The namespace class's own members, and the top-level names its `open` reads.
-const NS_MEMBERS: &[&str] = &["changes", "namespace", "open", "schema", "settings"];
+const NS_MEMBERS: &[&str] = &["changes", "edit", "namespace", "open", "schema", "settings"];
 
 /// A group class's own members.
 const GROUP_MEMBERS: &[&str] = &["settings"];
@@ -124,14 +124,63 @@ class {ns_ty} {{
   $core.Stream<{ns_ty}Change> changes() =>
       settings.watchTyped({ns_ty}Change.from, {ns_ty}Change.fromAsset);
 
+  /// Edits to several keys, written together as one batch.
+  {edit_ty} edit() => {edit_ty}._(settings.edit());
+
 {body}
 }}
-{groups}{changes}",
+{edit}{groups}{changes}",
         lit = string(ns),
         source = lines(schema.source()),
+        edit_ty = types.claim(format!("{ns_ty}Edit"), "the edit builder")?,
+        edit = edit(schema, &ns_ty)?,
         changes = changes(schema, &ns_ty, &mut types)?,
     );
     Ok(out)
+}
+
+/// The edit builder, with a setter and clearer per key that isn't managed.
+fn edit(schema: &Schema, ns_ty: &str) -> Result<String, String> {
+    let ty = format!("{ns_ty}Edit");
+    let mut scope = Scope::new(format!("`{ty}`"));
+    let mut methods = String::new();
+    for key in schema.keys().iter().filter(|key| !key.managed) {
+        let owner = owner("key", &key.path);
+        let name = scope.claim(camel(&key.path, &["write"]), &owner)?;
+        let clear = format!("clear{}", key.path.to_upper_camel_case());
+        let clear = scope.claim(clear, &owner)?;
+        let Kind { param, write, .. } = kind(key)?;
+        let (doc, lit) = (key_doc(key), string(&key.path));
+        methods += &format!(
+            r"  /// {doc}
+  {ty} {name}({param} value) => _add(() => _edit.{write});
+
+  /// Unset `{path}`, so a lower layer or the default applies.
+  {ty} {clear}() => _add(() => _edit.clear({lit}));
+
+",
+            path = crate::doc(&key.path),
+        );
+    }
+    Ok(format!(
+        r"
+/// Edits to `{ns}`, written together by [write].
+class {ty} {{
+  {ty}._(this._edit);
+
+  final $mx.SettingsEdit _edit;
+
+  {ty} _add(void Function() edit) {{
+    edit();
+    return this;
+  }}
+
+{methods}  /// Write the edits as one batch. The result arrives as changes, or one failed write.
+  void write() => _edit.write();
+}}
+",
+        ns = doc(schema.namespace()),
+    ))
 }
 
 /// `name` as a member name, with `_` added if it is a keyword, an `Object` member or in `taken`.
@@ -227,7 +276,7 @@ fn accessors(key: &KeySchema, scope: &mut Scope, taken: &[&str]) -> Result<Strin
     let clear = scope.claim(format!("clear{base}"), &owner)?;
     Ok(getter
         + &format!(
-            r"  void {set}({param} value) => {write};
+            r"  void {set}({param} value) => settings.{write};
 
   /// Unset it, so a lower layer or the default applies.
   void {clear}() => settings.clear({lit});
@@ -335,7 +384,7 @@ struct Kind {
     decode: String,
     /// The setter's parameter type.
     param: String,
-    /// Code that writes `value` through `settings`.
+    /// The call that writes `value`, on `settings` or an edit.
     write: String,
 }
 
@@ -377,7 +426,7 @@ fn kind(key: &KeySchema) -> Result<Kind, String> {
         read: typed(format!("settings.{getter}({lit})")),
         decode: typed(format!("change.{field}")),
         param: ty.to_string(),
-        write: format!("settings.{setter}({lit}, {value})"),
+        write: format!("{setter}({lit}, {value})"),
     })
 }
 

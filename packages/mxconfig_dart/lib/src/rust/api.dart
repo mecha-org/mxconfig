@@ -7,7 +7,28 @@ import 'api/source.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxEdits>>
+abstract class MxEdits implements RustOpaqueInterface {
+  void clear({required String key});
+
+  static Future<MxEdits> default_() =>
+      RustLib.instance.api.crateApiMxEditsDefault();
+
+  factory MxEdits() => RustLib.instance.api.crateApiMxEditsNew();
+
+  void setBool({required String key, required bool value});
+
+  void setDouble({required String key, required double value});
+
+  void setInt({required String key, required PlatformInt64 value});
+
+  void setString({required String key, required String value});
+
+  /// Set a TOML value such as `35` or `[1, 2]`. Throws if it isn't TOML.
+  void setToml({required String key, required String value});
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>>
 abstract class MxSettings implements RustOpaqueInterface {
@@ -66,6 +87,9 @@ abstract class MxSettings implements RustOpaqueInterface {
 
   /// What this handle holds, and whether it can write.
   MxState state();
+
+  /// Write `edits` as one batch. Nothing is written if there are none.
+  void write({required MxEdits edits});
 }
 
 /// One effective value that changed.
