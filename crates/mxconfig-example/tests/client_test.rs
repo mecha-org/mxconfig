@@ -4,8 +4,8 @@ use std::fs;
 
 use mxconfig::host::Roots;
 use mxconfig::{ErrorKind, Event, FromSettings, Outcome, Schema, Source, State, Value};
-use mxconfig_example::Demo;
-use mxconfig_example::demo::{Change, ColorsMode};
+use mxconfig_example::DemoSettings;
+use mxconfig_example::demo_settings::{Change, ColorsMode};
 use tempfile::TempDir;
 
 /// The v1 schema: has `colors.radius` but no `colors.mode`.
@@ -32,9 +32,9 @@ fn in_dir(dir: &TempDir) -> Source {
 }
 
 /// Open the demo namespace as an app does.
-fn opened(dir: &TempDir) -> (Source, Demo) {
+fn opened(dir: &TempDir) -> (Source, DemoSettings) {
     let source = in_dir(dir);
-    let demo = request::<Demo>(&source).unwrap();
+    let demo = request::<DemoSettings>(&source).unwrap();
     (source, demo)
 }
 
@@ -53,12 +53,12 @@ fn request<T: FromSettings + mxconfig::Namespace>(source: &Source) -> Result<T, 
 fn an_app_handles_typed_events() {
     let dir = TempDir::new().unwrap();
     let source = in_dir(&dir);
-    source.request::<Demo>();
+    source.request::<DemoSettings>();
 
     let mut events = Vec::new();
     let mut demo = None;
     for outcome in source.outcomes() {
-        match outcome.event::<Demo>() {
+        match outcome.event::<DemoSettings>() {
             Some(Event::Opened(opened)) => {
                 opened.colors().set_accent("#ff0000");
                 opened.colors().set_scale(9.0);
@@ -70,7 +70,7 @@ fn an_app_handles_typed_events() {
     }
     assert!(demo.is_some(), "files answer at once");
     for outcome in source.outcomes() {
-        events.extend(outcome.event::<Demo>());
+        events.extend(outcome.event::<DemoSettings>());
     }
     // The accent landed. The scale was out of range, so it still holds its value.
     let changed = Change::ColorsAccent("#ff0000".into());
@@ -86,7 +86,7 @@ fn an_app_handles_typed_events() {
         namespace: "org.mechanix.other".into(),
         cause: mxconfig::Detach::Moved,
     };
-    assert!(other.event::<Demo>().is_none());
+    assert!(other.event::<DemoSettings>().is_none());
 }
 
 #[test]
@@ -120,7 +120,7 @@ fn an_edit_writes_several_keys_as_one_batch() {
     let mut changes: Vec<Change> = source
         .outcomes()
         .iter()
-        .filter_map(|o| match o.event::<Demo>()? {
+        .filter_map(|o| match o.event::<DemoSettings>()? {
             Event::Changed(change) => Some(change),
             _ => None,
         })
@@ -151,7 +151,7 @@ fn an_app_writes_and_observes_change() {
     let typed: Vec<Change> = source
         .outcomes()
         .iter()
-        .filter_map(|o| match o.event::<Demo>()? {
+        .filter_map(|o| match o.event::<DemoSettings>()? {
             Event::Changed(change) => Some(change),
             _ => None,
         })
@@ -235,11 +235,28 @@ mod trimmed {
     mxconfig::client!("schema/org.mechanix.demo.toml", keys = ["colors.accent"]);
 }
 
+/// A client named apart from its namespace.
+mod named {
+    mxconfig::client!(
+        "schema/org.mechanix.demo.toml",
+        name = "panel",
+        keys = ["colors.accent"]
+    );
+}
+
+#[test]
+fn a_client_takes_the_name_it_is_given() {
+    let dir = TempDir::new().unwrap();
+    let panel: named::PanelSettings = request(&in_dir(&dir)).unwrap();
+    assert_eq!(panel.colors().accent(), "#7aa2f7");
+    let _: Option<named::panel_settings::Change> = None;
+}
+
 /// A client whose names hide standard ones.
 mod clashing {
     // Hides `Some` and `None` with the `vec` enum's values.
     #[allow(unused_imports, reason = "it only needs to hide the prelude")]
-    use self::settings::Vec::*;
+    use self::settings_settings::Vec::*;
 
     mxconfig::client!("tests/schemas/org.mechanix.app.settings.toml");
 }
@@ -247,10 +264,13 @@ mod clashing {
 #[test]
 fn a_client_named_like_standard_types_works() {
     let dir = TempDir::new().unwrap();
-    let settings: clashing::Settings = request(&in_dir(&dir)).unwrap();
+    let settings: clashing::SettingsSettings = request(&in_dir(&dir)).unwrap();
     assert_eq!(settings.into_().string(), "text");
     assert!(settings.option().core());
-    assert!(matches!(settings.vec(), clashing::settings::Vec::None));
+    assert!(matches!(
+        settings.vec(),
+        clashing::settings_settings::Vec::None
+    ));
     assert_eq!(settings.type_(), None);
     assert_eq!(settings.self_(), None);
     assert_eq!(settings.settings_(), None);
@@ -262,12 +282,12 @@ fn a_client_named_like_standard_types_works() {
 #[test]
 fn a_trimmed_client_carries_only_its_keys() {
     use mxconfig::Namespace;
-    let carried = Schema::parse(trimmed::Demo::SCHEMA).unwrap();
+    let carried = Schema::parse(trimmed::DemoSettings::SCHEMA).unwrap();
     let paths: Vec<&str> = carried.keys().iter().map(|k| k.path.as_str()).collect();
     assert_eq!(paths, ["colors.accent"]);
 
     let dir = TempDir::new().unwrap();
-    let demo: trimmed::Demo = request(&in_dir(&dir)).unwrap();
+    let demo: trimmed::DemoSettings = request(&in_dir(&dir)).unwrap();
     assert_eq!(demo.colors().accent(), "#7aa2f7");
     drop(demo);
 
@@ -276,14 +296,14 @@ fn a_trimmed_client_carries_only_its_keys() {
         .open_schema(Schema::parse(V1).unwrap())
         .unwrap();
     let source = in_dir(&dir);
-    let demo: trimmed::Demo = request(&source).unwrap();
+    let demo: trimmed::DemoSettings = request(&source).unwrap();
     assert_eq!(demo.settings().state(), State::ReadOnly { holder: 1 });
     assert_eq!(demo.colors().accent(), "#7aa2f7");
     demo.colors().set_accent("#ff0000");
     let events: Vec<_> = source
         .outcomes()
         .iter()
-        .filter_map(Outcome::event::<trimmed::Demo>)
+        .filter_map(Outcome::event::<trimmed::DemoSettings>)
         .collect();
     let [Event::WriteFailed { error, .. }] = &*events else {
         panic!("{events:?}")

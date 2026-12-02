@@ -16,10 +16,10 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('mxconfig-generated'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<Demo> open() => Settings.openIn(
+  Future<DemoSettings> open() => Settings.openIn(
         userDir: dir.path,
         schemaToml: File(schemaPath).readAsStringSync(),
-      ).then(Demo.new);
+      ).then(DemoSettings.new);
 
   test('the generated open carries its schema when none is installed',
       () async {

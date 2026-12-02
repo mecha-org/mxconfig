@@ -54,12 +54,12 @@ Open it, and handle its events:
 use mxconfig::{Event, Source};
 
 let source = Source::new();
-source.request::<Demo>();
+source.request::<DemoSettings>();
 
-fn on_demo(event: Event<Demo>) {
+fn on_demo(event: Event<DemoSettings>) {
     match event {
         Event::Opened(demo) => demo.colors().set_accent("#ff0000"),
-        Event::Changed(demo::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
+        Event::Changed(demo_settings::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
         Event::WriteFailed { error, .. } => eprintln!("not written: {error}"),
         Event::OpenFailed(error) => eprintln!("not opened: {error}"),
         _ => {}
@@ -80,7 +80,7 @@ mxconfig-codegen dart schema/org.mechanix.demo.toml lib/generated
 ```dart
 import 'generated/demo.dart';
 
-final demo = await Demo.open();
+final demo = await DemoSettings.open();
 print(demo.colors.accent);
 demo.colors.setAccent('#ff0000');
 demo.changes().listen(print);

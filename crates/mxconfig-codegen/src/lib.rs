@@ -12,25 +12,42 @@ use heck::{ToSnakeCase, ToUpperCamelCase};
 use mxconfig_schema::{AssetSchema, KeySchema, Schema, Value};
 
 /// Generate both clients, as `(file_name, contents)` pairs.
-pub fn all(schema: &Schema) -> Result<Vec<(String, String)>, String> {
-    Ok(vec![rust_file(schema)?, dart_file(schema)?])
+pub fn all(schema: &Schema, name: Option<&str>) -> Result<Vec<(String, String)>, String> {
+    Ok(vec![rust_file(schema, name)?, dart_file(schema, name)?])
 }
 
 /// Generate the Rust client, as a `(file_name, contents)` pair.
-pub fn rust_file(schema: &Schema) -> Result<(String, String), String> {
-    let stem = rust::type_name(schema.namespace());
-    Ok((format!("{stem}.rs"), rust(schema)?))
+pub fn rust_file(schema: &Schema, name: Option<&str>) -> Result<(String, String), String> {
+    let stem = base(schema, name)?.to_snake_case();
+    Ok((format!("{stem}.rs"), rust(schema, name)?))
 }
 
 /// Generate the Dart client, as a `(file_name, contents)` pair.
-pub fn dart_file(schema: &Schema) -> Result<(String, String), String> {
-    let stem = dart::type_name(schema.namespace()).to_snake_case();
-    Ok((format!("{stem}.dart"), dart(schema)?))
+pub fn dart_file(schema: &Schema, name: Option<&str>) -> Result<(String, String), String> {
+    let stem = base(schema, name)?.to_snake_case();
+    Ok((format!("{stem}.dart"), dart(schema, name)?))
 }
 
-/// The namespace's last label in `PascalCase`: `org.mechanix.demo` -> `Demo`.
-pub(crate) fn type_name(namespace: &str, lead: &str) -> String {
-    pascal(namespace.rsplit('.').next().unwrap_or(namespace), lead)
+/// The client's name: `name` if given, else the namespace's last label.
+pub(crate) fn base<'a>(schema: &'a Schema, name: Option<&'a str>) -> Result<&'a str, String> {
+    let ns = schema.namespace();
+    match name {
+        Some(name)
+            if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') =>
+        {
+            Err(format!(
+                "the client name `{}` is not a plain name",
+                doc(name)
+            ))
+        }
+        Some(name) => Ok(name),
+        None => Ok(ns.rsplit('.').next().unwrap_or(ns)),
+    }
+}
+
+/// The handle's type name: `demo` -> `DemoSettings`.
+pub(crate) fn type_name(base: &str, lead: &str) -> String {
+    pascal(&format!("{base} settings"), lead)
 }
 
 /// `name` as a type name. Neither language can name a type `Function` or `Self`.

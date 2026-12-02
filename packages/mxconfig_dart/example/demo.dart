@@ -26,8 +26,8 @@ Future<void> main(List<String> args) async {
   final bus = DBusClient.session();
   await DBusTransport.install(bus);
 
-  final demo = await Demo.open();
-  final display = await Display.open();
+  final demo = await DemoSettings.open();
+  final display = await DisplaySettings.open();
   final colors = demo.colors;
   print('accent ${colors.accent}, mode ${colors.mode.value}, '
       'brightness ${display.brightness}');

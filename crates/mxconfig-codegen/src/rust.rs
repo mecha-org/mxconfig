@@ -20,11 +20,6 @@ const BY_VALUE: &[&str] = &["into", "try_into"];
 /// What goes before a name that starts with a digit.
 const LEAD: &str = "_";
 
-/// The namespace's type name.
-pub(crate) fn type_name(namespace: &str) -> String {
-    crate::type_name(namespace, LEAD)
-}
-
 /// `name` as a type name.
 fn pascal(name: &str) -> String {
     crate::pascal(name, LEAD)
@@ -40,11 +35,12 @@ fn asset_type(asset: &AssetSchema) -> String {
     crate::asset_type(asset, LEAD)
 }
 
-/// Emit a typed Rust client for `schema`.
-pub fn rust(schema: &Schema) -> Result<String, String> {
+/// Emit a typed Rust client for `schema`, named `name` or after the namespace.
+pub fn rust(schema: &Schema, name: Option<&str>) -> Result<String, String> {
     let ns = schema.namespace();
-    let ns_ty = type_name(ns);
-    let module = module_name(ns);
+    let base = crate::base(schema, name)?;
+    let ns_ty = crate::type_name(base, LEAD);
+    let module = snake(&format!("{base}_settings"), &[]);
     let mut types = Scope::new(format!("`{module}`"));
     types.claim("Change".into(), "the change enum")?;
     types.claim("Edit".into(), "the edit builder")?;
@@ -143,11 +139,6 @@ impl super::{ns_ty} {{
     out += &groups;
     out += "}\n";
     Ok(out)
-}
-
-/// The module holding the namespace's types: its last label in `snake_case`.
-pub(crate) fn module_name(namespace: &str) -> String {
-    snake(namespace.rsplit('.').next().unwrap_or(namespace), &[])
 }
 
 /// The namespace type's own methods.

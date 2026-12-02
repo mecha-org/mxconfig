@@ -90,18 +90,18 @@ const $core.String schema =
     ']\n';
 
 /// A typed handle on `org.mechanix.demo`.
-class Demo {
-  Demo(this.settings);
+class DemoSettings {
+  DemoSettings(this.settings);
 
   final $mx.Settings settings;
 
   /// Open the namespace with the schema it was generated from.
-  static $core.Future<Demo> open() async =>
-      Demo(await $mx.Settings.open(namespace, schema: schema));
+  static $core.Future<DemoSettings> open() async =>
+      DemoSettings(await $mx.Settings.open(namespace, schema: schema));
 
-  /// Every change as a typed [DemoChange].
-  $core.Stream<DemoChange> changes() =>
-      settings.watchTyped(DemoChange.from, DemoChange.fromAsset);
+  /// Every change as a typed [DemoSettingsChange].
+  $core.Stream<DemoSettingsChange> changes() =>
+      settings.watchTyped(DemoSettingsChange.from, DemoSettingsChange.fromAsset);
 
   Colors get colors => Colors(settings);
 
@@ -170,13 +170,13 @@ class Colors {
 }
 
 /// A change in `org.mechanix.demo`, holding the key's new value in its type.
-sealed class DemoChange<T> {
-  const DemoChange(this.value);
+sealed class DemoSettingsChange<T> {
+  const DemoSettingsChange(this.value);
 
   final T value;
 
   /// [change] as a typed change, if it is for one of these keys.
-  static DemoChange? from($mx.Change change) => switch (change.key) {
+  static DemoSettingsChange? from($mx.Change change) => switch (change.key) {
         'colors.accent' => ColorsAccentChange(change.stringValue ?? '#7aa2f7'),
         'colors.corner_radius' => ColorsCornerRadiusChange(change.intValue ?? 8),
         'colors.mode' => ColorsModeChange(ColorsMode.parse(change.stringValue) ?? ColorsMode.dark),
@@ -188,13 +188,13 @@ sealed class DemoChange<T> {
       };
 
   /// The typed change for asset [id], if it is one of these assets.
-  static DemoChange? fromAsset($core.String id) => switch (id) {
+  static DemoSettingsChange? fromAsset($core.String id) => switch (id) {
         _ => null,
       };
 }
 
 /// `colors.accent` changed.
-final class ColorsAccentChange extends DemoChange<$core.String> {
+final class ColorsAccentChange extends DemoSettingsChange<$core.String> {
   const ColorsAccentChange(super.value);
 
   @$core.override
@@ -202,7 +202,7 @@ final class ColorsAccentChange extends DemoChange<$core.String> {
 }
 
 /// `colors.corner_radius` changed.
-final class ColorsCornerRadiusChange extends DemoChange<$core.int> {
+final class ColorsCornerRadiusChange extends DemoSettingsChange<$core.int> {
   const ColorsCornerRadiusChange(super.value);
 
   @$core.override
@@ -210,7 +210,7 @@ final class ColorsCornerRadiusChange extends DemoChange<$core.int> {
 }
 
 /// `colors.mode` changed.
-final class ColorsModeChange extends DemoChange<ColorsMode> {
+final class ColorsModeChange extends DemoSettingsChange<ColorsMode> {
   const ColorsModeChange(super.value);
 
   @$core.override
@@ -218,7 +218,7 @@ final class ColorsModeChange extends DemoChange<ColorsMode> {
 }
 
 /// `colors.scale` changed.
-final class ColorsScaleChange extends DemoChange<$core.double> {
+final class ColorsScaleChange extends DemoSettingsChange<$core.double> {
   const ColorsScaleChange(super.value);
 
   @$core.override
@@ -226,7 +226,7 @@ final class ColorsScaleChange extends DemoChange<$core.double> {
 }
 
 /// `last_seen` changed.
-final class LastSeenChange extends DemoChange<$core.String?> {
+final class LastSeenChange extends DemoSettingsChange<$core.String?> {
   const LastSeenChange(super.value);
 
   @$core.override
@@ -234,7 +234,7 @@ final class LastSeenChange extends DemoChange<$core.String?> {
 }
 
 /// `nickname` changed.
-final class NicknameChange extends DemoChange<$core.String?> {
+final class NicknameChange extends DemoSettingsChange<$core.String?> {
   const NicknameChange(super.value);
 
   @$core.override
@@ -242,7 +242,7 @@ final class NicknameChange extends DemoChange<$core.String?> {
 }
 
 /// `verbose` changed.
-final class VerboseChange extends DemoChange<$core.bool> {
+final class VerboseChange extends DemoSettingsChange<$core.bool> {
   const VerboseChange(super.value);
 
   @$core.override

@@ -13,7 +13,7 @@ Future<void> main() async {
   File('${file.path}.state').writeAsStringSync('version = 1\n');
   stdout.writeln('before:\n${file.readAsStringSync().trim()}');
 
-  final demo = Demo(await Settings.openIn(
+  final demo = DemoSettings(await Settings.openIn(
     userDir: dir.path,
     schemaToml: schema,
   ));

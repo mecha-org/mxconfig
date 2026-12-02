@@ -31,11 +31,6 @@ const ENUM_MEMBERS: &[&str] = &["index", "name", "parse", "value", "values"];
 /// What goes before a name that starts with a digit. A leading `_` would make it private.
 const LEAD: &str = "$";
 
-/// The namespace's type name.
-pub(crate) fn type_name(namespace: &str) -> String {
-    crate::type_name(namespace, LEAD)
-}
-
 /// `name` as a type name.
 fn pascal(name: &str) -> String {
     crate::pascal(name, LEAD)
@@ -51,10 +46,10 @@ fn asset_type(asset: &AssetSchema) -> String {
     crate::asset_type(asset, LEAD)
 }
 
-/// Emit a typed Dart client for `schema`.
-pub fn dart(schema: &Schema) -> Result<String, String> {
+/// Emit a typed Dart client for `schema`, named `name` or after the namespace.
+pub fn dart(schema: &Schema, name: Option<&str>) -> Result<String, String> {
     let ns = schema.namespace();
-    let ns_ty = type_name(ns);
+    let ns_ty = crate::type_name(crate::base(schema, name)?, LEAD);
     let mut types = Scope::new("the library");
     types.claim(ns_ty.clone(), "the namespace")?;
 

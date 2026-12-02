@@ -23,18 +23,18 @@ const $core.String schema =
     'max = 100\n';
 
 /// A typed handle on `org.mechanix.desktop.display`.
-class Display {
-  Display(this.settings);
+class DisplaySettings {
+  DisplaySettings(this.settings);
 
   final $mx.Settings settings;
 
   /// Open the namespace with the schema it was generated from.
-  static $core.Future<Display> open() async =>
-      Display(await $mx.Settings.open(namespace, schema: schema));
+  static $core.Future<DisplaySettings> open() async =>
+      DisplaySettings(await $mx.Settings.open(namespace, schema: schema));
 
-  /// Every change as a typed [DisplayChange].
-  $core.Stream<DisplayChange> changes() =>
-      settings.watchTyped(DisplayChange.from, DisplayChange.fromAsset);
+  /// Every change as a typed [DisplaySettingsChange].
+  $core.Stream<DisplaySettingsChange> changes() =>
+      settings.watchTyped(DisplaySettingsChange.from, DisplaySettingsChange.fromAsset);
 
   /// Screen brightness in percent.
   $core.int get brightness => settings.getInt('brightness') ?? 80;
@@ -46,25 +46,25 @@ class Display {
 }
 
 /// A change in `org.mechanix.desktop.display`, holding the key's new value in its type.
-sealed class DisplayChange<T> {
-  const DisplayChange(this.value);
+sealed class DisplaySettingsChange<T> {
+  const DisplaySettingsChange(this.value);
 
   final T value;
 
   /// [change] as a typed change, if it is for one of these keys.
-  static DisplayChange? from($mx.Change change) => switch (change.key) {
+  static DisplaySettingsChange? from($mx.Change change) => switch (change.key) {
         'brightness' => BrightnessChange(change.intValue ?? 80),
         _ => null,
       };
 
   /// The typed change for asset [id], if it is one of these assets.
-  static DisplayChange? fromAsset($core.String id) => switch (id) {
+  static DisplaySettingsChange? fromAsset($core.String id) => switch (id) {
         _ => null,
       };
 }
 
 /// `brightness` changed.
-final class BrightnessChange extends DisplayChange<$core.int> {
+final class BrightnessChange extends DisplaySettingsChange<$core.int> {
   const BrightnessChange(super.value);
 
   @$core.override

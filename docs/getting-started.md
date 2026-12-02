@@ -62,7 +62,7 @@ Generate the client at compile time. The path is relative to the crate root:
 mxconfig::client!("schema/org.mechanix.demo.toml");
 ```
 
-This gives `Demo`, with one accessor per group, such as `demo.colors()`, and a getter and setter per key. Its other types, such as `demo::Change`, are in the module `demo`. See [the generated API](reference.md#the-generated-api).
+This gives `DemoSettings`, with one accessor per group, such as `demo.colors()`, and a getter and setter per key. Its other types, such as `demo_settings::Change`, are in the module `demo_settings`. If the app already uses those names, pass another, as in `name = "panel"`. See [the generated API](reference.md#the-generated-api).
 
 Ask for the namespace through the app's one `mxconfig::Source`, and handle its events in one function:
 
@@ -70,16 +70,16 @@ Ask for the namespace through the app's one `mxconfig::Source`, and handle its e
 use mxconfig::{Event, Source};
 
 let source = Source::new();
-source.request::<Demo>();
+source.request::<DemoSettings>();
 
-fn on_demo(app: &mut App, event: Event<Demo>) {
+fn on_demo(app: &mut App, event: Event<DemoSettings>) {
     match event {
         Event::Opened(demo) => {
             println!("accent is {}", demo.colors().accent());
             demo.colors().set_accent("#ff0000");
             app.demo = Some(demo);
         }
-        Event::Changed(demo::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
+        Event::Changed(demo_settings::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
         Event::WriteFailed { error, current } => {
             eprintln!("not written: {error}");
             // Each touched key's value now, for a UI to show again.
@@ -91,13 +91,13 @@ fn on_demo(app: &mut App, event: Event<Demo>) {
 }
 ```
 
-`Event<Demo>` brings everything about the namespace: `Opened` with the handle, which the app keeps, or `OpenFailed`; `Changed` with a typed `demo::Change`; `WriteFailed` for a write that didn't land; `Detached`; and `Diagnosed` with new problems to log.
+`Event<DemoSettings>` brings everything about the namespace: `Opened` with the handle, which the app keeps, or `OpenFailed`; `Changed` with a typed `demo_settings::Change`; `WriteFailed` for a write that didn't land; `Detached`; and `Diagnosed` with new problems to log.
 
 A runtime integration calls the handler for each event. Without one, this goes after each wake-up of the app's loop, and after app code runs:
 
 ```rust
 for outcome in source.outcomes() {
-    if let Some(event) = outcome.event::<Demo>() {
+    if let Some(event) = outcome.event::<DemoSettings>() {
         on_demo(&mut app, event);
     }
 }
@@ -141,7 +141,7 @@ dependencies:
 mxconfig-codegen dart schema/org.mechanix.demo.toml lib/generated
 ```
 
-This writes `lib/generated/demo.dart`, named after the last part of the namespace. Run it again whenever the schema changes. With no directory, the generator prints the client instead, so a test can catch a forgotten run:
+This writes `lib/generated/demo.dart`, named after the last part of the namespace, with the class `DemoSettings`. `--name` picks another name. Run it again whenever the schema changes. With no directory, the generator prints the client instead, so a test can catch a forgotten run:
 
 ```dart
 test('the generated client matches the schema', () async {
@@ -164,7 +164,7 @@ The package finds it through `libraryPath`, then the `MXCONFIG_LIB` env var, the
 ```dart
 import 'generated/demo.dart';
 
-final demo = await Demo.open();
+final demo = await DemoSettings.open();
 final colors = demo.colors;
 
 colors.accent;                       // '#7aa2f7', or the user's value
