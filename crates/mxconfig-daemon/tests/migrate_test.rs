@@ -131,10 +131,10 @@ async fn spawn(bus: &Bus, roots: &Roots) -> Process {
 }
 
 /// A v1 build that has written `audio.volume = 35` and `audio.delay = "250"`.
-async fn v1_with_values(bus: &Bus, roots: &Roots) -> (Source, ZbusLink, v1::Player) {
+async fn v1_with_values(bus: &Bus, roots: &Roots) -> (Source, ZbusLink, v1::PlayerSettings) {
     install(roots, V1);
     let (source, mut link) = linked(bus).await;
-    let player = open_typed::<v1::Player>(&source, &mut link).await;
+    let player = open_typed::<v1::PlayerSettings>(&source, &mut link).await;
     let audio = player.audio();
     audio.set_volume(35);
     landed(&source, &mut link).await.unwrap();
@@ -212,19 +212,21 @@ async fn the_next_open_after_the_last_subscriber_migrates() {
         return;
     };
     let (source, mut link, player) = v1_with_values(&bus, &roots).await;
-    player.audio().set_output(v1::AudioOutput::Hdmi);
+    player
+        .audio()
+        .set_output(v1::player_settings::AudioOutput::Hdmi);
     landed(&source, &mut link).await.unwrap();
     install(&roots, V2);
     release(player, &mut link, &service, NAMESPACE, 0).await;
 
-    let player = open_typed::<v2::Player>(&source, &mut link).await;
+    let player = open_typed::<v2::PlayerSettings>(&source, &mut link).await;
     let audio = player.audio();
     assert_eq!(audio.level(), 35, "renamed");
     assert_eq!(audio.delay(), 250, "retyped");
     assert_eq!(audio.balance(), 0, "added at its default");
     assert!(!audio.mute());
     // `hdmi` is no longer a value, so the getter reads its default.
-    assert_eq!(audio.output(), v2::AudioOutput::Speakers);
+    assert_eq!(audio.output(), v2::player_settings::AudioOutput::Speakers);
     assert_eq!(recorded(&roots, NAMESPACE), (2, vec![(1, 2)]));
     let file = on_disk(&roots, NAMESPACE);
     let kept = Some(&Value::String("rock".into()));
@@ -325,7 +327,7 @@ async fn a_restart_keeps_serving_an_app_its_own_schema() {
     // Once it goes, the next open takes the installed v2.
     drop(audio);
     release(player, &mut link, &service, NAMESPACE, 0).await;
-    let player = open_typed::<v2::Player>(&source, &mut link).await;
+    let player = open_typed::<v2::PlayerSettings>(&source, &mut link).await;
     assert_eq!(player.audio().level(), 36);
     assert_eq!(recorded(&roots, NAMESPACE), (2, vec![(1, 2)]));
 }
@@ -381,7 +383,7 @@ async fn a_newer_build_is_refused_while_an_older_one_holds() {
     install(&roots, V2);
 
     let (new_source, mut new_link) = linked(&bus).await;
-    let refused = try_typed::<v2::Player>(&new_source, &mut new_link).await;
+    let refused = try_typed::<v2::PlayerSettings>(&new_source, &mut new_link).await;
     let Err(refused) = refused else {
         panic!("refused")
     };
@@ -398,7 +400,7 @@ async fn a_newer_build_is_refused_while_an_older_one_holds() {
 
     // Once it goes, the newer build opens and migrates.
     release(older, &mut old_link, &service, NAMESPACE, 0).await;
-    let newer = open_typed::<v2::Player>(&new_source, &mut new_link).await;
+    let newer = open_typed::<v2::PlayerSettings>(&new_source, &mut new_link).await;
     assert_eq!(newer.audio().level(), 35);
     assert!(newer.audio().mute());
     assert_eq!(recorded(&roots, NAMESPACE), (2, vec![(1, 2)]));
@@ -427,13 +429,13 @@ async fn a_local_holder_keeps_the_daemon_off_another_version() {
 
     // A v2 client is refused too, and opens once the local holder goes.
     let (source, mut link) = linked(&bus).await;
-    let refused = try_typed::<v2::Player>(&source, &mut link).await;
+    let refused = try_typed::<v2::PlayerSettings>(&source, &mut link).await;
     let Err(refused) = refused else {
         panic!("refused")
     };
     assert_eq!(refused.kind(), ErrorKind::VersionConflict, "{refused}");
     drop(held);
-    let player = open_typed::<v2::Player>(&source, &mut link).await;
+    let player = open_typed::<v2::PlayerSettings>(&source, &mut link).await;
     assert_eq!(player.audio().level(), 20);
 }
 

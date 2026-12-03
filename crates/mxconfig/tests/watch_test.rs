@@ -250,7 +250,7 @@ fn a_stand_in_watch_ends_once_the_directory_exists() {
 #[test]
 fn nothing_outside_the_layer_roots_is_watched() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = mxconfig::host::Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     install(&roots, "org.mechanix.alpha", ALPHA);
     let source = Source::with_roots(roots.clone());
     let _alpha = common::open(&source, "org.mechanix.alpha").unwrap();
@@ -265,7 +265,7 @@ fn nothing_outside_the_layer_roots_is_watched() {
 #[test]
 fn the_vendor_layer_is_not_watched() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = mxconfig::host::Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     install(&roots, "org.mechanix.alpha", ALPHA);
     let vendor = roots.vendor_dir.clone().unwrap().join("org.mechanix.alpha");
     edit(&vendor.join("config.toml"), "size = 3\n");
@@ -442,7 +442,7 @@ fn a_serving_source_watches_no_schema_directory() {
     let tmp = tempfile::tempdir().unwrap();
     let roots = mxconfig::host::Roots {
         serving: Some(mxconfig::Bus::Session),
-        ..mxconfig::host::Roots::under(tmp.path())
+        ..common::under(tmp.path())
     };
     install(&roots, "org.mechanix.alpha", ALPHA);
     let source = Source::with_roots(roots.clone());
@@ -489,7 +489,7 @@ fn a_serving_source_reads_a_flatpak_update_on_the_next_open() {
 fn missing_admin(tmp: &std::path::Path, serving: Option<mxconfig::Bus>) -> mxconfig::host::Roots {
     let roots = mxconfig::host::Roots {
         serving,
-        ..mxconfig::host::Roots::under(tmp)
+        ..common::under(tmp)
     };
     std::fs::create_dir_all(roots.admin_dir.as_ref().unwrap()).unwrap();
     install(&roots, "org.mechanix.alpha", ALPHA);

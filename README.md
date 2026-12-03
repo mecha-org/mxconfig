@@ -11,7 +11,7 @@ An app opens its namespace, reads and writes typed values, and hears every chang
 | `crates/mxconfig` | The library, and `Source`, the event source a runtime drives |
 | `crates/mxconfig-schema` | The schema model the core and the generator share |
 | `crates/mxconfig-codegen` | Typed Rust and Dart clients from a schema |
-| `crates/mxconfig-macros` | `client!`, which `mxconfig` re-exports |
+| `crates/mxconfig-macros` | the proc macro behind `mxconfig::client!` |
 | `crates/mxconfig-example` | A plain Rust client, with tests |
 | `crates/mxconfig-cli` | `mxconfig`: `check`, `dump`, `describe`, `assets`, `prune`, `set`, `unset` |
 | `crates/mxconfig-daemon` | `mxconfigd`, which serves namespaces over D-Bus |
@@ -54,12 +54,12 @@ Open it, and handle its events:
 use mxconfig::{Event, Source};
 
 let source = Source::new();
-source.request::<Demo>();
+source.request::<DemoSettings>();
 
-fn on_demo(event: Event<Demo>) {
+fn on_demo(event: Event<DemoSettings>) {
     match event {
         Event::Opened(demo) => demo.colors().set_accent("#ff0000"),
-        Event::Changed(DemoChange::ColorsAccent(accent)) => println!("accent is now {accent}"),
+        Event::Changed(demo_settings::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
         Event::WriteFailed { error, .. } => eprintln!("not written: {error}"),
         Event::OpenFailed(error) => eprintln!("not opened: {error}"),
         _ => {}
@@ -80,7 +80,7 @@ mxconfig-codegen dart schema/org.mechanix.demo.toml lib/generated
 ```dart
 import 'generated/demo.dart';
 
-final demo = await Demo.open();
+final demo = await DemoSettings.open();
 print(demo.colors.accent);
 demo.colors.setAccent('#ff0000');
 demo.changes().listen(print);

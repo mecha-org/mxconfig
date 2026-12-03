@@ -134,8 +134,9 @@ impl Roots {
         }
     }
 
-    /// All roots under one directory. For tests and embedding.
-    pub fn under(base: &Path) -> Roots {
+    /// All roots under one directory.
+    #[cfg(test)]
+    pub(crate) fn under(base: &Path) -> Roots {
         Roots {
             schema_dirs: vec![base.join(SCHEMAS)],
             vendor_dir: Some(base.join("vendor")),

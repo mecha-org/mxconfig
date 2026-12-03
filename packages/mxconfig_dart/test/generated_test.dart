@@ -1,14 +1,10 @@
 // Tests the generated Dart client against a real namespace.
 import 'dart:io';
 
-import 'package:mxconfig_dart/mxconfig.dart';
+import 'package:mxconfig_dart/testing.dart';
 import 'package:test/test.dart';
 
 import '../example/generated/demo.dart';
-
-/// The schema the client was generated from.
-const schemaPath =
-    '../../crates/mxconfig-example/schema/org.mechanix.demo.toml';
 
 void main() {
   late Directory dir;
@@ -16,10 +12,10 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('mxconfig-generated'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  Future<Demo> open() => Settings.openIn(
-        userDir: dir.path,
-        schemaToml: File(schemaPath).readAsStringSync(),
-      ).then(Demo.new);
+  Future<DemoSettings> open() async {
+    await useUserDir(dir.path);
+    return DemoSettings.open();
+  }
 
   test('the generated open carries its schema when none is installed',
       () async {
@@ -63,6 +59,27 @@ void main() {
     expect(demo.nickname, 'aux');
     demo.clearNickname();
     expect(demo.nickname, isNull);
+  });
+
+  test('an edit writes several keys as one batch', () async {
+    final demo = await open();
+    demo.setNickname('aux');
+    final before = demo.settings.revision;
+    demo
+        .edit()
+        .colorsAccent('#ff0000')
+        .colorsMode(ColorsMode.light)
+        .verbose(true)
+        .clearNickname()
+        .write();
+    expect(demo.colors.accent, '#ff0000');
+    expect(demo.colors.mode, ColorsMode.light);
+    expect(demo.verbose, isTrue);
+    expect(demo.nickname, isNull);
+    expect(demo.settings.revision, before + 1, reason: 'one write');
+
+    demo.edit().write();
+    expect(demo.settings.revision, before + 1, reason: 'nothing to write');
   });
 
   test('a datetime key writes and reads its TOML text', () async {

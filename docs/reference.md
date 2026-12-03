@@ -23,7 +23,7 @@ The details behind [getting started](getting-started.md).
 - **Defaults:** a key without a `default` starts unset.
 - **Groups:** `[keys.colors.accent]` is in group `colors`. `[keys.verbose]` is ungrouped. `order` sorts groups and keys, with ungrouped keys last. Every group needs a `label`.
 - **Managed:** `managed = true` on a key or asset means only vendor and admin files set it. See [classes](#namespaces-and-classes).
-- **Directory:** an app schema may set `dir = "mechanix-demo"` to name its config directory. It defaults to the namespace id.
+- **Directory:** an app schema may set `dir` to name its config directory in each layer. It defaults to the namespace id. It may nest, so `dir = "mechanix/demo"` keeps a vendor's apps together under `~/.config/mechanix/`.
 - **Retired:** `[retired]` lists `keys` and asset file paths (`assets`) the schema no longer uses. They can't be declared again, and `mxconfig prune` removes them.
 
 Install a schema as `<namespace>.toml` on the [schema search path](#where-files-live). `mxconfig check` with no arguments validates every installed schema.
@@ -70,22 +70,24 @@ env = "MECHANIX_DEMO_SCALE"
 
 ## The generated API
 
-For `org.mechanix.demo`:
+For `org.mechanix.demo`, Rust gets `DemoSettings` and a module `demo_settings` with the rest, so clients of several schemas sit side by side:
 
-- **`Demo`**, the handle. It has one accessor per group, such as `colors()`, and `settings()`, the untyped `Settings` underneath, for the schema, revision, diagnostics and [state](#handle-state).
-- **`Colors`**, with `accent()`, `set_accent(..)` and `clear_accent()` for each key. A managed key only has the getter. Setters return nothing: the result arrives as an event.
-- **`DemoChange`**, one variant per key with its type, such as `ColorsAccent(String)`, plus `Asset<Id>` for each asset.
-- **`ColorsMode`**, a real enum with `as_str()` and `parse()`.
+- **`DemoSettings`**, the handle. It has one accessor per group, such as `colors()`, and `settings()`, the untyped `Settings` underneath, for the schema, revision, diagnostics and [state](#handle-state).
+- **`demo_settings::Colors`**, with `accent()`, `set_accent(..)` and `clear_accent()` for each key. A managed key only has the getter. Setters return nothing: the result arrives as an event.
+- **`demo_settings::Edit`**, from `demo.edit()`, to write several keys as one batch: `demo.edit().colors_accent("#ff0000").clear_nickname().write()`. Each key that isn't managed has a setter named by its path, and a `clear_` one. In Dart it's `DemoSettingsEdit`, as in `demo.edit().colorsAccent('#ff0000').clearNickname().write()`.
+- **`demo_settings::Change`**, one variant per key with its type, such as `ColorsAccent(String)`, plus `Asset<Id>` for each asset. In Dart it's `DemoSettingsChange`.
+- **`demo_settings::ColorsMode`**, a real enum with `as_str()` and `parse()`.
 - **Return types:** keys with a default return `T`. Keys without one return `Option<T>`, or `T?` in Dart. Arrays return `Vec<mxconfig::Value>`, and maps `mxconfig::Table`.
 - **Per asset:** `asset_<id>()`, plus `set_asset_<id>()`, `set_asset_<id>_from()` and `remove_asset_<id>()` unless it's managed.
-- **Names:** names from the standard libraries are free to use, such as `org.mechanix.settings` or a group called `option`. A keyword, or a name the language or the generated API already uses, gets a `_`, as in `type_()`, `into_()`, `settings_()` or `Function_`. A name that starts with a digit gets `_` in Rust and `$` in Dart, as in `_1x()` and `$1x`. Codegen fails when two generated names would be the same, such as the `Demo` handle and a group called `demo`.
+- **Names:** names from the standard libraries are free to use, such as a group called `settings` or `option`. A keyword, or a name the language or the generated API already uses, gets a `_`, as in `type_()`, `into_()`, `settings_()` or `Function_`. A name that starts with a digit gets `_` in Rust and `$` in Dart, as in `_1x()` and `$1x`. Codegen fails when two generated names would be the same, such as keys `corner_radius` and `corner-radius`.
+- **Through a re-export:** `client!` also works from a crate that reaches mxconfig only through another crate's re-export, such as a toolkit's. The app then needs no mxconfig dependency of its own, so it always uses the toolkit's version.
 
 In Dart:
 
 - Names are camelCase, and setters return nothing, as in Rust.
-- There is no file-descriptor asset setter.
+- An asset is set from a file by path, with `setAsset<Id>FromFile(path)`, instead of a file descriptor.
 - Enums have `value` and `parse()`.
-- Each change class holds the new value as `value`, and prints as its key and value.
+- Each change class holds the new value as `value`, prints as its key and value, and equals another of its class with the same value.
 
 `packages/mxconfig_dart/example/generated/` holds the output for the example schema. A test checks it is up to date.
 
@@ -101,20 +103,32 @@ mxconfig-codegen dart schema/org.mechanix.desktop.theme.toml lib/generated --key
 
 Only keys are trimmed; every asset stays. A trimmed client keeps working with another schema version as long as that version's migrations leave its keys and the schema's assets alone. See [schema versions](daemon.md#schema-versions).
 
+**Naming a client.** A client is named after the namespace's last part. To pick another name, such as when the app has its own type by that name, pass `name`. Both take it with `keys` too:
+
+```rust
+mxconfig::client!("schema/org.mechanix.lockscreen.toml", name = "lock");
+// LockSettings and lock_settings
+```
+
+```sh
+mxconfig-codegen dart schema/org.mechanix.lockscreen.toml lib/generated --name lock
+# lib/generated/lock.dart, with LockSettings
+```
+
 ## Events and errors
 
-`outcome.event::<Demo>()` turns an outcome into an `Event<Demo>`, or `None` if it's about another namespace:
+`outcome.event::<DemoSettings>()` turns an outcome into an `Event<DemoSettings>`, or `None` if it's about another namespace:
 
 | Event | When |
 | --- | --- |
-| `Opened(Demo)` | The namespace opened: in the same turn from files, or once the daemon replies. |
+| `Opened(DemoSettings)` | The namespace opened: in the same turn from files, or once the daemon replies. |
 | `OpenFailed(error)` | The namespace didn't open. |
-| `Changed(DemoChange)` | A value or asset changed, whoever changed it. A write that lands arrives this way. |
+| `Changed(demo_settings::Change)` | A value or asset changed, whoever changed it. A write that lands arrives this way. |
 | `WriteFailed { error, current }` | A write was refused, or may not have landed. |
 | `Detached(cause)` | The handle stopped following its namespace. It keeps its values and refuses writes. |
 | `Diagnosed(diagnostics)` | The namespace has new problems: right after it opens, then after any change that brings new ones. Each is reported once. Log them. |
 
-Every write failure arrives as `WriteFailed`, a bad value included. `current` holds what each key or asset the write touched holds now, as `DemoChange`s. A UI shows them like any `Changed` to put its controls back. A write that changes nothing raises nothing.
+Every write failure arrives as `WriteFailed`, a bad value included. `current` holds what each key or asset the write touched holds now, as `demo_settings::Change`s. A UI shows them like any `Changed` to put its controls back. A write that changes nothing raises nothing.
 
 A failure names the keys it touched, not the call. Two writes in flight to one key can't be told apart, and don't need to be: `current` is the key's value either way, and a write that lands later arrives as `Changed`.
 
@@ -168,14 +182,15 @@ A handle on its defaults stays on them. Restart the app to pick up a daemon that
 
 ## The Dart settings API
 
-Under each generated class is a `Settings`, as `demo.settings`. `Settings.open(namespace, schema:)` is what `Demo.open()` calls. `Settings.openIn` opens over one user directory, for tests and embedding.
+Under each generated class is a `Settings`, as `demo.settings`. `DemoSettings.open()` calls `Settings.open(namespace, schema:)`.
 
 ```dart
-final settings = demo.settings;  // or: await Settings.openIn(userDir: dir, schemaToml: schema)
+final settings = demo.settings;
 
 settings.getString('colors.accent');   // also getInt, getDouble, getBool, getToml
 settings.setString('colors.accent', '#ff0000');
 settings.clear('colors.accent');
+settings.edit().setString('colors.accent', '#ff0000').clear('nickname').write();  // one batch
 
 settings.asset('layout');              // Uint8List?, null when nothing sets it
 settings.setAsset('layout', bytes);
@@ -193,6 +208,8 @@ settings.dispose();
 ```
 
 Setters return nothing, as in Rust. A write's values arrive on `watch()` or `watchAssets()`, like anyone else's. A failed write arrives on `watchWriteFailed()` as a `WriteFailure`: its `error`, the `current` value of each key it touched, and the `asset` it touched, if any. The error's `versionConflict`, `otherVersion`, `detached` and `unconfirmed` fields match the [error kinds](#events-and-errors). Only `setToml` and `setAssetFromFile` throw, for text that isn't TOML or a file that can't be opened.
+
+**Tests** import `package:mxconfig_dart/testing.dart`, which apps never need. Its `useUserDir(dir)` sends later opens, generated clients' included, to that directory alone. `openIn(userDir:, schemaToml:)` opens a schema there on a source of its own, so two versions can meet. Both skip the system's layers and the daemon.
 
 `settings.state` is a sealed `SettingsState`, matching [handle state](#handle-state):
 
@@ -234,7 +251,7 @@ settings.write_asset_from("layout", fd);
 settings.remove_asset("layout");         // a lower layer applies again
 ```
 
-- Every write, and any edit made outside the app, arrives as `Event::Changed`, such as `DemoChange::AssetLayout`. A failed one is `Event::WriteFailed`.
+- Every write, and any edit made outside the app, arrives as `Event::Changed`, such as `demo_settings::Change::AssetLayout`. A failed one is `Event::WriteFailed`.
 - When no layer has the file, `asset()` returns `None`, and the app falls back to what it embeds.
 - A file from outside arrives as an fd, never as a path to keep. A sandboxed app picks one through the file-chooser portal and passes its fd to `write_asset_from`, which makes a copy the user owns.
 - Through the daemon, the fd is passed over D-Bus unread. It must be a regular file of at most 64 MiB.

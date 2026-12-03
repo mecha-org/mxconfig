@@ -10,7 +10,6 @@ pub use mxconfig::Schema
 pub use mxconfig::Severity
 pub use mxconfig::Table
 pub use mxconfig::Value
-pub use mxconfig::client
 pub mod mxconfig::runtime
 pub mod mxconfig::runtime::wire
 pub enum mxconfig::runtime::wire::Arg
@@ -86,6 +85,7 @@ pub fn mxconfig::Source::take_released(&self, mxconfig::Bus) -> alloc::vec::Vec<
 pub fn mxconfig::Source::take_watch_dirs(&self) -> core::option::Option<alloc::vec::Vec<std::path::PathBuf>>
 pub fn mxconfig::Source::touched(&self, &std::path::Path)
 pub fn mxconfig::Source::unreach(&self, mxconfig::Bus)
+pub macro mxconfig::client!
 #[non_exhaustive] pub enum mxconfig::Access
 pub mxconfig::Access::Read
 pub mxconfig::Access::ReadWrite

@@ -46,7 +46,7 @@ fn open(roots: &Roots) -> Settings {
 #[test]
 fn the_first_schema_on_the_search_path_wins() {
     let tmp = tempfile::tempdir().unwrap();
-    let mut roots = Roots::under(tmp.path());
+    let mut roots = common::under(tmp.path());
     let system = roots.schema_dirs[0].clone();
     let local = tmp.path().join("local");
     roots.schema_dirs.insert(0, local.clone());
@@ -67,7 +67,7 @@ fn the_first_schema_on_the_search_path_wins() {
 #[test]
 fn system_drop_ins_merge_by_name_and_can_be_masked() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     put(
         roots.vendor_dir.as_ref().unwrap(),
         "config.d/10-a.toml",
@@ -114,7 +114,7 @@ fn system_drop_ins_merge_by_name_and_can_be_masked() {
 #[test]
 fn drop_ins_apply_after_every_system_conf_and_before_the_user() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     put(
         roots.vendor_dir.as_ref().unwrap(),
         "config.d/10-a.toml",
@@ -152,7 +152,7 @@ fn the_first_write_creates_a_private_user_root() {
 #[test]
 fn an_app_keeps_its_own_directory_and_a_shared_namespace_lives_in_mxconfigs() {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     let base = |kind: &str| tmp.path().join(kind);
     let app =
         Schema::parse("namespace = \"org.mechanix.demo\"\nversion = 1\ndir = \"mechanix-demo\"\n")
@@ -187,11 +187,24 @@ fn an_app_keeps_its_own_directory_and_a_shared_namespace_lives_in_mxconfigs() {
         "a watch never climbs to the base"
     );
 
-    // Only app namespaces may set `dir`, and only to a single name.
+    // Only app namespaces may set `dir`, and only to a relative path.
     let shared_dir = "namespace = \"org.mechanix.desktop.x\"\nversion = 1\ndir = \"x\"\n";
     assert!(Schema::parse(shared_dir).is_err());
-    let nested = "namespace = \"org.mechanix.calc\"\nversion = 1\ndir = \"a/b\"\n";
-    assert!(Schema::parse(nested).is_err());
+    for dir in ["", "/a", "a/", "a//b", "./a", "a/../b", ".."] {
+        let schema = format!("namespace = \"org.mechanix.calc\"\nversion = 1\ndir = \"{dir}\"\n");
+        assert!(Schema::parse(&schema).is_err(), "{dir:?}");
+    }
+}
+
+/// A `dir` may nest, so a vendor's apps can share a parent directory.
+#[test]
+fn an_app_directory_may_nest() {
+    let tmp = tempfile::tempdir().unwrap();
+    let schema = SCHEMA.replace("version = 1", "version = 1\ndir = \"mechanix/demo\"");
+    let settings = common::load_in(tmp.path(), Schema::parse(&schema).unwrap()).unwrap();
+    settings.set("a", Value::Integer(1)).unwrap();
+    let file = tmp.path().join("mechanix/demo/config.toml");
+    assert_eq!(fs::read_to_string(file).unwrap(), "a = 1\n");
 }
 
 /// A Flatpak app's files follow its deploy's `active` link.

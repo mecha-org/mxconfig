@@ -130,7 +130,7 @@ struct Tree {
 impl Tree {
     fn new() -> Tree {
         let tmp = TempDir::new().unwrap();
-        let roots = Roots::under(tmp.path());
+        let roots = common::under(tmp.path());
         fs::create_dir_all(&roots.schema_dirs[0]).unwrap();
         Tree { tmp, roots }
     }

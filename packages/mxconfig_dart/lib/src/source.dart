@@ -1,4 +1,4 @@
-part of '../mxconfig.dart';
+part of 'settings.dart';
 
 /// A change to a namespace: a value, or else an asset's id.
 typedef _Event = ({String namespace, Change? change, String? asset});
@@ -27,8 +27,8 @@ class _Source implements Driven {
   /// The directories the source last asked to watch.
   var _wanted = <String>{};
 
-  /// The process-wide source, over this system's roots.
-  static final standard = _Source._standard();
+  /// The process-wide source, over this system's roots unless a test moved it.
+  static _Source standard = _Source._standard();
 
   @override
   late final transport = rust.transport();

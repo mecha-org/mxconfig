@@ -15,15 +15,18 @@ enum ColorsMode {
   final $core.String value;
 
   /// The value spelled `text` in the schema, if any.
-  static ColorsMode? parse($core.String? text) =>
-      values.where((value) => value.value == text).firstOrNull;
+  static ColorsMode? parse($core.String? text) => switch (text) {
+        'light' => ColorsMode.light,
+        'dark' => ColorsMode.dark,
+        _ => null,
+      };
 }
 
 /// The namespace this client reads and writes.
-const $core.String namespace = 'org.mechanix.demo';
+const $core.String _namespace = 'org.mechanix.demo';
 
 /// The schema text, which the client reads with.
-const $core.String schema =
+const $core.String _schema =
     '# An example app schema.\n'
     '\n'
     'namespace = "org.mechanix.demo"\n'
@@ -90,24 +93,31 @@ const $core.String schema =
     ']\n';
 
 /// A typed handle on `org.mechanix.demo`.
-class Demo {
-  Demo(this.settings);
+class DemoSettings {
+  DemoSettings._(this.settings);
 
+  /// The untyped handle: its schema, revision and diagnostics.
   final $mx.Settings settings;
 
   /// Open the namespace with the schema it was generated from.
-  static $core.Future<Demo> open() async =>
-      Demo(await $mx.Settings.open(namespace, schema: schema));
+  static $core.Future<DemoSettings> open({$core.String? libraryPath}) async =>
+      DemoSettings._(await $mx.Settings.open(_namespace,
+          schema: _schema, libraryPath: libraryPath));
 
-  /// Every change as a typed [DemoChange].
-  $core.Stream<DemoChange> changes() =>
-      settings.watchTyped(DemoChange.from, DemoChange.fromAsset);
+  /// Every change as a typed [DemoSettingsChange].
+  $core.Stream<DemoSettingsChange> changes() =>
+      settings.watchTyped(DemoSettingsChange.from, DemoSettingsChange.fromAsset);
 
-  Colors get colors => Colors(settings);
+  /// Edits to several keys, written together as one batch.
+  DemoSettingsEdit edit() => DemoSettingsEdit._(settings.edit());
+
+  /// The `colors` group.
+  Colors get colors => Colors._(settings);
 
   /// When the app last ran; unset on its first launch.
   $core.String? get lastSeen => settings.getString('last_seen');
 
+  /// Set it for the user.
   void setLastSeen($core.String value) => settings.setToml('last_seen', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -116,6 +126,7 @@ class Demo {
   /// Shown in the title bar; unset until the user picks one.
   $core.String? get nickname => settings.getString('nickname');
 
+  /// Set it for the user.
   void setNickname($core.String value) => settings.setString('nickname', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -124,21 +135,75 @@ class Demo {
   /// Log extra detail. `$MECHANIX_DEMO_VERBOSE` overrides it.
   $core.bool get verbose => settings.getBool('verbose') ?? false;
 
+  /// Set it for the user.
   void setVerbose($core.bool value) => settings.setBool('verbose', value);
 
   /// Unset it, so a lower layer or the default applies.
   void clearVerbose() => settings.clear('verbose');
 }
 
+/// Edits to `org.mechanix.demo`, written together by [write].
+class DemoSettingsEdit {
+  DemoSettingsEdit._(this._edit);
+
+  final $mx.SettingsEdit _edit;
+
+  /// The color the app highlights with.
+  DemoSettingsEdit colorsAccent($core.String value) => this.._edit.setString('colors.accent', value);
+
+  /// Unset `colors.accent`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsAccent() => this.._edit.clear('colors.accent');
+
+  /// Corner radius in pixels.
+  DemoSettingsEdit colorsCornerRadius($core.int value) => this.._edit.setInt('colors.corner_radius', value);
+
+  /// Unset `colors.corner_radius`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsCornerRadius() => this.._edit.clear('colors.corner_radius');
+
+  /// Light or dark.
+  DemoSettingsEdit colorsMode(ColorsMode value) => this.._edit.setString('colors.mode', value.value);
+
+  /// Unset `colors.mode`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsMode() => this.._edit.clear('colors.mode');
+
+  /// Interface scale factor.
+  DemoSettingsEdit colorsScale($core.double value) => this.._edit.setDouble('colors.scale', value);
+
+  /// Unset `colors.scale`, so a lower layer or the default applies.
+  DemoSettingsEdit clearColorsScale() => this.._edit.clear('colors.scale');
+
+  /// When the app last ran; unset on its first launch.
+  DemoSettingsEdit lastSeen($core.String value) => this.._edit.setToml('last_seen', value);
+
+  /// Unset `last_seen`, so a lower layer or the default applies.
+  DemoSettingsEdit clearLastSeen() => this.._edit.clear('last_seen');
+
+  /// Shown in the title bar; unset until the user picks one.
+  DemoSettingsEdit nickname($core.String value) => this.._edit.setString('nickname', value);
+
+  /// Unset `nickname`, so a lower layer or the default applies.
+  DemoSettingsEdit clearNickname() => this.._edit.clear('nickname');
+
+  /// Log extra detail. `$MECHANIX_DEMO_VERBOSE` overrides it.
+  DemoSettingsEdit verbose($core.bool value) => this.._edit.setBool('verbose', value);
+
+  /// Unset `verbose`, so a lower layer or the default applies.
+  DemoSettingsEdit clearVerbose() => this.._edit.clear('verbose');
+
+  /// Write the edits as one batch.
+  void write() => _edit.write();
+}
+
 /// The `colors` group of `org.mechanix.demo`.
 class Colors {
-  Colors(this.settings);
+  Colors._(this.settings);
 
   final $mx.Settings settings;
 
   /// The color the app highlights with.
   $core.String get accent => settings.getString('colors.accent') ?? '#7aa2f7';
 
+  /// Set it for the user.
   void setAccent($core.String value) => settings.setString('colors.accent', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -147,6 +212,7 @@ class Colors {
   /// Corner radius in pixels.
   $core.int get cornerRadius => settings.getInt('colors.corner_radius') ?? 8;
 
+  /// Set it for the user.
   void setCornerRadius($core.int value) => settings.setInt('colors.corner_radius', value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -155,6 +221,7 @@ class Colors {
   /// Light or dark.
   ColorsMode get mode => ColorsMode.parse(settings.getString('colors.mode')) ?? ColorsMode.dark;
 
+  /// Set it for the user.
   void setMode(ColorsMode value) => settings.setString('colors.mode', value.value);
 
   /// Unset it, so a lower layer or the default applies.
@@ -163,20 +230,28 @@ class Colors {
   /// Interface scale factor.
   $core.double get scale => settings.getDouble('colors.scale') ?? 1.0;
 
+  /// Set it for the user.
   void setScale($core.double value) => settings.setDouble('colors.scale', value);
 
   /// Unset it, so a lower layer or the default applies.
   void clearScale() => settings.clear('colors.scale');
 }
 
-/// A change in `org.mechanix.demo`, holding the key's new value in its type.
-sealed class DemoChange<T> {
-  const DemoChange(this.value);
+/// A change in `org.mechanix.demo`, with the key's new value in its type.
+sealed class DemoSettingsChange<T> {
+  const DemoSettingsChange(this.value);
 
   final T value;
 
+  @$core.override
+  $core.bool operator ==($core.Object other) =>
+      other.runtimeType == runtimeType && other is DemoSettingsChange && other.value == value;
+
+  @$core.override
+  $core.int get hashCode => $core.Object.hash(runtimeType, value);
+
   /// [change] as a typed change, if it is for one of these keys.
-  static DemoChange? from($mx.Change change) => switch (change.key) {
+  static DemoSettingsChange? from($mx.Change change) => switch (change.key) {
         'colors.accent' => ColorsAccentChange(change.stringValue ?? '#7aa2f7'),
         'colors.corner_radius' => ColorsCornerRadiusChange(change.intValue ?? 8),
         'colors.mode' => ColorsModeChange(ColorsMode.parse(change.stringValue) ?? ColorsMode.dark),
@@ -188,13 +263,13 @@ sealed class DemoChange<T> {
       };
 
   /// The typed change for asset [id], if it is one of these assets.
-  static DemoChange? fromAsset($core.String id) => switch (id) {
+  static DemoSettingsChange? fromAsset($core.String id) => switch (id) {
         _ => null,
       };
 }
 
 /// `colors.accent` changed.
-final class ColorsAccentChange extends DemoChange<$core.String> {
+final class ColorsAccentChange extends DemoSettingsChange<$core.String> {
   const ColorsAccentChange(super.value);
 
   @$core.override
@@ -202,7 +277,7 @@ final class ColorsAccentChange extends DemoChange<$core.String> {
 }
 
 /// `colors.corner_radius` changed.
-final class ColorsCornerRadiusChange extends DemoChange<$core.int> {
+final class ColorsCornerRadiusChange extends DemoSettingsChange<$core.int> {
   const ColorsCornerRadiusChange(super.value);
 
   @$core.override
@@ -210,7 +285,7 @@ final class ColorsCornerRadiusChange extends DemoChange<$core.int> {
 }
 
 /// `colors.mode` changed.
-final class ColorsModeChange extends DemoChange<ColorsMode> {
+final class ColorsModeChange extends DemoSettingsChange<ColorsMode> {
   const ColorsModeChange(super.value);
 
   @$core.override
@@ -218,7 +293,7 @@ final class ColorsModeChange extends DemoChange<ColorsMode> {
 }
 
 /// `colors.scale` changed.
-final class ColorsScaleChange extends DemoChange<$core.double> {
+final class ColorsScaleChange extends DemoSettingsChange<$core.double> {
   const ColorsScaleChange(super.value);
 
   @$core.override
@@ -226,7 +301,7 @@ final class ColorsScaleChange extends DemoChange<$core.double> {
 }
 
 /// `last_seen` changed.
-final class LastSeenChange extends DemoChange<$core.String?> {
+final class LastSeenChange extends DemoSettingsChange<$core.String?> {
   const LastSeenChange(super.value);
 
   @$core.override
@@ -234,7 +309,7 @@ final class LastSeenChange extends DemoChange<$core.String?> {
 }
 
 /// `nickname` changed.
-final class NicknameChange extends DemoChange<$core.String?> {
+final class NicknameChange extends DemoSettingsChange<$core.String?> {
   const NicknameChange(super.value);
 
   @$core.override
@@ -242,7 +317,7 @@ final class NicknameChange extends DemoChange<$core.String?> {
 }
 
 /// `verbose` changed.
-final class VerboseChange extends DemoChange<$core.bool> {
+final class VerboseChange extends DemoSettingsChange<$core.bool> {
   const VerboseChange(super.value);
 
   @$core.override

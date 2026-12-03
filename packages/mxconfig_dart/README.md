@@ -5,7 +5,7 @@ Dart bindings for [mxconfig](../../README.md), over the `mxconfig-ffi` crate thr
 ```dart
 import 'generated/demo.dart';
 
-final demo = await Demo.open();
+final demo = await DemoSettings.open();
 demo.colors.setAccent('#ff0000');
 demo.changes().listen(print);
 ```

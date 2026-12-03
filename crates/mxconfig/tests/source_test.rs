@@ -108,7 +108,7 @@ impl Namespace for Remote {
 
 /// A source with `schema` installed in a new tree.
 fn source(tmp: &std::path::Path, schema: &str) -> (Source, Roots) {
-    let roots = Roots::under(tmp);
+    let roots = common::under(tmp);
     common::install(&roots, NS, schema);
     (Source::with_roots(roots.clone()), roots)
 }
@@ -715,7 +715,7 @@ fn the_last_handle_going_away_ends_the_subscription() {
 #[test]
 fn a_refused_reply_ends_its_subscription() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let ticket = source.request::<Remote>();
     let id = source.take_calls(Bus::Session)[0].id;
@@ -913,7 +913,7 @@ fn files_below_the_user_layer_get_no_copies() {
 #[test]
 fn a_typed_open_without_an_installed_schema_uses_its_own() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     let demo = opened(&source, source.request::<Demo>()).unwrap();
     assert_eq!(demo.0.get("level"), Some(Value::Integer(1)));
 }
@@ -922,7 +922,7 @@ fn a_typed_open_without_an_installed_schema_uses_its_own() {
 #[test]
 fn a_daemon_open_registers_the_schema_the_client_carries() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let _ticket = source.request::<Remote>();
     let asked = source.take_calls(Bus::Session);
@@ -942,7 +942,7 @@ fn asset_changed(sender: &str, path: Option<&std::path::Path>) -> Event {
 #[test]
 fn a_daemon_served_asset_reads_its_fd_and_follows_the_daemon() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let first = tmp.path().join("first.yaml");
     fs::write(&first, "one").unwrap();
@@ -976,7 +976,7 @@ fn a_daemon_served_asset_reads_its_fd_and_follows_the_daemon() {
 #[test]
 fn a_resync_reports_every_served_asset() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let file = tmp.path().join("layout.yaml");
     fs::write(&file, "one").unwrap();
@@ -1027,7 +1027,7 @@ fn asset_write(source: &Source) -> (u64, Option<Vec<u8>>) {
 #[test]
 fn a_daemon_asset_write_sends_a_file_and_lands_once_answered() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     let demo = open_remote(&source);
 
     demo.0.write_asset("layout", b"bytes");
@@ -1074,7 +1074,7 @@ fn a_daemon_asset_write_sends_a_file_and_lands_once_answered() {
 #[test]
 fn a_local_asset_write_from_a_file_copies_it() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     let demo = opened(&source, source.request::<Demo>()).unwrap();
     let picked = tmp.path().join("picked.yaml");
     fs::write(&picked, "chosen").unwrap();
@@ -1201,7 +1201,7 @@ fn prefers_daemon() -> String {
 #[test]
 fn an_open_falls_back_to_the_daemon_and_says_so() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let ticket = source.request_namespace(NS);
     assert!(source.outcomes().is_empty(), "waiting on the daemon");
@@ -1251,7 +1251,7 @@ fn a_refusal_does_not_fall_back() {
 #[test]
 fn when_both_backends_fail_the_error_names_both() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     let error = open(&source, NS).unwrap_err();
     let text = error.to_string();
     let both = text.contains("no schema installed") && text.contains("cannot reach mxconfigd");
@@ -1304,7 +1304,7 @@ fn with_asset_v2() -> String {
 #[test]
 fn a_typed_client_refuses_another_version_at_open() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let ticket = source.request::<Remote>();
     let id = source.take_calls(Bus::Session)[0].id;
@@ -1327,7 +1327,7 @@ fn a_typed_client_refuses_another_version_at_open() {
 #[test]
 fn a_restart_onto_another_version_detaches_the_handle() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let ticket = source.request::<Remote>();
     let id = source.take_calls(Bus::Session)[0].id;
@@ -1382,7 +1382,7 @@ fn a_restart_onto_another_version_detaches_the_handle() {
 #[test]
 fn a_refused_resubscribe_detaches_the_handle() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let ticket = source.request::<Remote>();
     let id = source.take_calls(Bus::Session)[0].id;
@@ -1407,7 +1407,7 @@ fn a_refused_resubscribe_detaches_the_handle() {
 #[test]
 fn a_client_without_a_schema_takes_the_served_one() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     reach(&source);
     let ticket = source.request_namespace(NS);
     let id = source.take_calls(Bus::Session)[0].id;
@@ -1433,7 +1433,7 @@ const VERSION_CONFLICT: &str = "org.mechanix.MxConfig.Error.VersionConflict";
 #[test]
 fn a_client_at_another_version_reads_untouched_names_only() {
     let tmp = tempfile::tempdir().unwrap();
-    let source = Source::with_roots(Roots::under(tmp.path()));
+    let source = Source::with_roots(common::under(tmp.path()));
     let verbose =
         "[keys.verbose]\ntype = \"bool\"\ndefault = false\nlabel = \"V\"\ndescription = \"d\"\n";
     source.embed(

@@ -25,7 +25,7 @@ fn v2(namespace: &str) -> String {
 /// Roots in a new temporary directory.
 fn tree() -> (tempfile::TempDir, Roots) {
     let tmp = tempfile::tempdir().unwrap();
-    let roots = Roots::under(tmp.path());
+    let roots = common::under(tmp.path());
     fs::create_dir_all(&roots.schema_dirs[0]).unwrap();
     (tmp, roots)
 }

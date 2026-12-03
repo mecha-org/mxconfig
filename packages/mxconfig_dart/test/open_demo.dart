@@ -4,7 +4,7 @@ import 'dart:io';
 import '../example/generated/demo.dart';
 
 Future<void> main() async {
-  final demo = await Demo.open();
+  final demo = await DemoSettings.open();
   demo.setNickname('aux');
   stdout.writeln(demo.colors.accent);
   await stdout.flush();

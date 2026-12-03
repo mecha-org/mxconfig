@@ -19,8 +19,8 @@ const KEYWORDS: &[&str] = &[
 /// Members of every Dart object.
 const OBJECT: &[&str] = &["hashCode", "noSuchMethod", "runtimeType", "toString"];
 
-/// The namespace class's own members, and the top-level names its `open` reads.
-const NS_MEMBERS: &[&str] = &["changes", "namespace", "open", "schema", "settings"];
+/// The namespace class's own members.
+const NS_MEMBERS: &[&str] = &["changes", "edit", "open", "settings"];
 
 /// A group class's own members.
 const GROUP_MEMBERS: &[&str] = &["settings"];
@@ -30,11 +30,6 @@ const ENUM_MEMBERS: &[&str] = &["index", "name", "parse", "value", "values"];
 
 /// What goes before a name that starts with a digit. A leading `_` would make it private.
 const LEAD: &str = "$";
-
-/// The namespace's type name.
-pub(crate) fn type_name(namespace: &str) -> String {
-    crate::type_name(namespace, LEAD)
-}
 
 /// `name` as a type name.
 fn pascal(name: &str) -> String {
@@ -51,10 +46,10 @@ fn asset_type(asset: &AssetSchema) -> String {
     crate::asset_type(asset, LEAD)
 }
 
-/// Emit a typed Dart client for `schema`.
-pub fn dart(schema: &Schema) -> Result<String, String> {
+/// Emit a typed Dart client for `schema`, named `name` or after the namespace.
+pub fn dart(schema: &Schema, name: Option<&str>) -> Result<String, String> {
     let ns = schema.namespace();
-    let ns_ty = type_name(ns);
+    let ns_ty = crate::type_name(crate::base(schema, name)?, LEAD);
     let mut types = Scope::new("the library");
     types.claim(ns_ty.clone(), "the namespace")?;
 
@@ -79,7 +74,9 @@ pub fn dart(schema: &Schema) -> Result<String, String> {
         let group_ty = types.claim(pascal(&group.id), &owner)?;
         let name = members.claim(camel(&group.id, NS_MEMBERS), &owner)?;
         let id = doc(&group.id);
-        body += &format!("  {group_ty} get {name} => {group_ty}(settings);\n\n");
+        body += &format!(
+            "  /// The `{id}` group.\n  {group_ty} get {name} => {group_ty}._(settings);\n\n"
+        );
         let mut scope = Scope::new(format!("`{group_ty}`"));
         let keys: String = schema
             .in_group(&group.id)
@@ -90,7 +87,7 @@ pub fn dart(schema: &Schema) -> Result<String, String> {
             r"
 /// The `{id}` group of `{ns}`.
 class {group_ty} {{
-  {group_ty}(this.settings);
+  {group_ty}._(this.settings);
 
   final $mx.Settings settings;
 
@@ -107,36 +104,81 @@ class {group_ty} {{
     }
 
     let body = body.trim_end();
+    let edit_ty = types.claim(format!("{ns_ty}Edit"), "the edit builder")?;
     out += &format!(
         r"
 /// The namespace this client reads and writes.
-const $core.String namespace = {lit};
+const $core.String _namespace = {lit};
 
 /// The schema text, which the client reads with.
-const $core.String schema ={source};
+const $core.String _schema ={source};
 
 /// A typed handle on `{ns}`.
 class {ns_ty} {{
-  {ns_ty}(this.settings);
+  {ns_ty}._(this.settings);
 
+  /// The untyped handle: its schema, revision and diagnostics.
   final $mx.Settings settings;
 
   /// Open the namespace with the schema it was generated from.
-  static $core.Future<{ns_ty}> open() async =>
-      {ns_ty}(await $mx.Settings.open(namespace, schema: schema));
+  static $core.Future<{ns_ty}> open({{$core.String? libraryPath}}) async =>
+      {ns_ty}._(await $mx.Settings.open(_namespace,
+          schema: _schema, libraryPath: libraryPath));
 
   /// Every change as a typed [{ns_ty}Change].
   $core.Stream<{ns_ty}Change> changes() =>
       settings.watchTyped({ns_ty}Change.from, {ns_ty}Change.fromAsset);
 
+  /// Edits to several keys, written together as one batch.
+  {edit_ty} edit() => {edit_ty}._(settings.edit());
+
 {body}
 }}
-{groups}{changes}",
+{edit}{groups}{changes}",
         lit = string(ns),
         source = lines(schema.source()),
+        edit = edit(schema, &edit_ty)?,
         changes = changes(schema, &ns_ty, &mut types)?,
     );
     Ok(out)
+}
+
+/// The edit builder, with a setter and clearer per key that isn't managed.
+fn edit(schema: &Schema, ty: &str) -> Result<String, String> {
+    let mut scope = Scope::new(format!("`{ty}`"));
+    let mut methods = String::new();
+    for key in schema.keys().iter().filter(|key| !key.managed) {
+        let owner = owner("key", &key.path);
+        let name = scope.claim(camel(&key.path, &["write"]), &owner)?;
+        let clear = format!("clear{}", key.path.to_upper_camel_case());
+        let clear = scope.claim(clear, &owner)?;
+        let Kind { param, write, .. } = kind(key)?;
+        let (doc, lit) = (key_doc(key), string(&key.path));
+        methods += &format!(
+            r"  /// {doc}
+  {ty} {name}({param} value) => this.._edit.{write};
+
+  /// Unset `{path}`, so a lower layer or the default applies.
+  {ty} {clear}() => this.._edit.clear({lit});
+
+",
+            path = crate::doc(&key.path),
+        );
+    }
+    Ok(format!(
+        r"
+/// Edits to `{ns}`, written together by [write].
+class {ty} {{
+  {ty}._(this._edit);
+
+  final $mx.SettingsEdit _edit;
+
+{methods}  /// Write the edits as one batch.
+  void write() => _edit.write();
+}}
+",
+        ns = doc(schema.namespace()),
+    ))
 }
 
 /// `name` as a member name, with `_` added if it is a keyword, an `Object` member or in `taken`.
@@ -184,10 +226,11 @@ fn lines(text: &str) -> String {
 /// The enum type for an enum key.
 fn enumeration(key: &KeySchema, ty: &str, values: &[String]) -> Result<String, String> {
     let mut constants = Scope::new(format!("`{ty}`"));
-    let mut list = Vec::new();
+    let (mut list, mut parse) = (Vec::new(), String::new());
     for value in values {
         let constant = constants.claim(camel(value, ENUM_MEMBERS), &owner("value", value))?;
         list.push(format!("  {constant}({})", string(value)));
+        parse += &format!("        {} => {ty}.{constant},\n", string(value));
     }
     Ok(format!(
         r"
@@ -201,8 +244,9 @@ enum {ty} {{
   final $core.String value;
 
   /// The value spelled `text` in the schema, if any.
-  static {ty}? parse($core.String? text) =>
-      values.where((value) => value.value == text).firstOrNull;
+  static {ty}? parse($core.String? text) => switch (text) {{
+{parse}        _ => null,
+      }};
 }}
 ",
         path = doc(&key.path),
@@ -232,7 +276,8 @@ fn accessors(key: &KeySchema, scope: &mut Scope, taken: &[&str]) -> Result<Strin
     let clear = scope.claim(format!("clear{base}"), &owner)?;
     Ok(getter
         + &format!(
-            r"  void {set}({param} value) => {write};
+            r"  /// Set it for the user.
+  void {set}({param} value) => settings.{write};
 
   /// Unset it, so a lower layer or the default applies.
   void {clear}() => settings.clear({lit});
@@ -252,9 +297,14 @@ fn asset_accessors(asset: &AssetSchema, scope: &mut Scope) -> Result<String, Str
     );
     if !asset.managed {
         let set = scope.claim(format!("setAsset{base}"), &owner)?;
+        let from = scope.claim(format!("setAsset{base}FromFile"), &owner)?;
         let remove = scope.claim(format!("removeAsset{base}"), &owner)?;
         out += &format!(
-            r"  void {set}($typed_data.Uint8List bytes) => settings.setAsset({lit}, bytes);
+            r"  /// Write the user's copy.
+  void {set}($typed_data.Uint8List bytes) => settings.setAsset({lit}, bytes);
+
+  /// Copy the file at [path] as the user's copy. Throws if it can't be opened.
+  void {from}($core.String path) => settings.setAssetFromFile({lit}, path);
 
   /// Remove the user's copy, so a lower layer applies again.
   void {remove}() => settings.removeAsset({lit});
@@ -309,11 +359,18 @@ final class {class} extends {base}<$core.Null> {{
     }
     Ok(format!(
         r"
-/// A change in `{ns}`, holding the key's new value in its type.
+/// A change in `{ns}`, with the key's new value in its type.
 sealed class {base}<T> {{
   const {base}(this.value);
 
   final T value;
+
+  @$core.override
+  $core.bool operator ==($core.Object other) =>
+      other.runtimeType == runtimeType && other is {base} && other.value == value;
+
+  @$core.override
+  $core.int get hashCode => $core.Object.hash(runtimeType, value);
 
   /// [change] as a typed change, if it is for one of these keys.
   static {base}? from($mx.Change change) => switch (change.key) {{
@@ -340,7 +397,7 @@ struct Kind {
     decode: String,
     /// The setter's parameter type.
     param: String,
-    /// Code that writes `value` through `settings`.
+    /// The call that writes `value`, on `settings` or an edit.
     write: String,
 }
 
@@ -382,7 +439,7 @@ fn kind(key: &KeySchema) -> Result<Kind, String> {
         read: typed(format!("settings.{getter}({lit})")),
         decode: typed(format!("change.{field}")),
         param: ty.to_string(),
-        write: format!("settings.{setter}({lit}, {value})"),
+        write: format!("{setter}({lit}, {value})"),
     })
 }
 

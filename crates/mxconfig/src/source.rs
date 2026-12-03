@@ -1277,7 +1277,11 @@ impl Settings {
     }
 
     /// Write `edits` as one batch. The result arrives as [`Event::Changed`] or [`Event::WriteFailed`].
+    /// No edits write nothing.
     pub fn write(&self, edits: &[Edit]) {
+        if edits.is_empty() {
+            return;
+        }
         self.source().lock().write(self.namespace(), edits);
     }
 

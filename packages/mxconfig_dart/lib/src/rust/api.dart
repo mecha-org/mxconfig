@@ -7,7 +7,28 @@ import 'api/source.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxEdits>>
+abstract class MxEdits implements RustOpaqueInterface {
+  void clear({required String key});
+
+  static Future<MxEdits> default_() =>
+      RustLib.instance.api.crateApiMxEditsDefault();
+
+  factory MxEdits() => RustLib.instance.api.crateApiMxEditsNew();
+
+  void setBool({required String key, required bool value});
+
+  void setDouble({required String key, required double value});
+
+  void setInt({required String key, required PlatformInt64 value});
+
+  void setString({required String key, required String value});
+
+  /// Set a TOML value such as `35` or `[1, 2]`. Throws if it isn't TOML.
+  void setToml({required String key, required String value});
+}
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxSettings>>
 abstract class MxSettings implements RustOpaqueInterface {
@@ -16,9 +37,6 @@ abstract class MxSettings implements RustOpaqueInterface {
 
   /// Fail unless `manifest_toml` grants the access.
   void authorize({required String manifestToml, required bool write});
-
-  /// Unset `key`, so a lower layer or the default applies.
-  void clear({required String key});
 
   /// The schema, for settings UIs.
   Describe describe();
@@ -52,20 +70,11 @@ abstract class MxSettings implements RustOpaqueInterface {
   /// Copy the file at `path` as the user's copy of asset `id`. Throws if it can't be opened.
   void setAssetFile({required String id, required String path});
 
-  void setBool({required String key, required bool value});
-
-  void setDouble({required String key, required double value});
-
-  void setInt({required String key, required PlatformInt64 value});
-
-  /// Write `value` to `key`. A failure arrives as a `WriteFailed` outcome.
-  void setString({required String key, required String value});
-
-  /// Write a TOML value such as `35` or `[1, 2]` to `key`. Throws if it isn't TOML.
-  void setToml({required String key, required String value});
-
   /// What this handle holds, and whether it can write.
   MxState state();
+
+  /// Write `edits` as one batch. A failure arrives as a `WriteFailed` outcome.
+  void write({required MxEdits edits});
 }
 
 /// One effective value that changed.

@@ -5,10 +5,10 @@ import 'dart:core' as $core;
 import 'package:mxconfig_dart/mxconfig.dart' as $mx;
 
 /// The namespace this client reads and writes.
-const $core.String namespace = 'org.mechanix.desktop.display';
+const $core.String _namespace = 'org.mechanix.desktop.display';
 
 /// The schema text, which the client reads with.
-const $core.String schema =
+const $core.String _schema =
     '# An example shared schema. A desktop namespace is served by mxconfigd.\n'
     '\n'
     'namespace = "org.mechanix.desktop.display"\n'
@@ -23,48 +23,77 @@ const $core.String schema =
     'max = 100\n';
 
 /// A typed handle on `org.mechanix.desktop.display`.
-class Display {
-  Display(this.settings);
+class DisplaySettings {
+  DisplaySettings._(this.settings);
 
+  /// The untyped handle: its schema, revision and diagnostics.
   final $mx.Settings settings;
 
   /// Open the namespace with the schema it was generated from.
-  static $core.Future<Display> open() async =>
-      Display(await $mx.Settings.open(namespace, schema: schema));
+  static $core.Future<DisplaySettings> open({$core.String? libraryPath}) async =>
+      DisplaySettings._(await $mx.Settings.open(_namespace,
+          schema: _schema, libraryPath: libraryPath));
 
-  /// Every change as a typed [DisplayChange].
-  $core.Stream<DisplayChange> changes() =>
-      settings.watchTyped(DisplayChange.from, DisplayChange.fromAsset);
+  /// Every change as a typed [DisplaySettingsChange].
+  $core.Stream<DisplaySettingsChange> changes() =>
+      settings.watchTyped(DisplaySettingsChange.from, DisplaySettingsChange.fromAsset);
+
+  /// Edits to several keys, written together as one batch.
+  DisplaySettingsEdit edit() => DisplaySettingsEdit._(settings.edit());
 
   /// Screen brightness in percent.
   $core.int get brightness => settings.getInt('brightness') ?? 80;
 
+  /// Set it for the user.
   void setBrightness($core.int value) => settings.setInt('brightness', value);
 
   /// Unset it, so a lower layer or the default applies.
   void clearBrightness() => settings.clear('brightness');
 }
 
-/// A change in `org.mechanix.desktop.display`, holding the key's new value in its type.
-sealed class DisplayChange<T> {
-  const DisplayChange(this.value);
+/// Edits to `org.mechanix.desktop.display`, written together by [write].
+class DisplaySettingsEdit {
+  DisplaySettingsEdit._(this._edit);
+
+  final $mx.SettingsEdit _edit;
+
+  /// Screen brightness in percent.
+  DisplaySettingsEdit brightness($core.int value) => this.._edit.setInt('brightness', value);
+
+  /// Unset `brightness`, so a lower layer or the default applies.
+  DisplaySettingsEdit clearBrightness() => this.._edit.clear('brightness');
+
+  /// Write the edits as one batch.
+  void write() => _edit.write();
+}
+
+/// A change in `org.mechanix.desktop.display`, with the key's new value in its type.
+sealed class DisplaySettingsChange<T> {
+  const DisplaySettingsChange(this.value);
 
   final T value;
 
+  @$core.override
+  $core.bool operator ==($core.Object other) =>
+      other.runtimeType == runtimeType && other is DisplaySettingsChange && other.value == value;
+
+  @$core.override
+  $core.int get hashCode => $core.Object.hash(runtimeType, value);
+
   /// [change] as a typed change, if it is for one of these keys.
-  static DisplayChange? from($mx.Change change) => switch (change.key) {
+  static DisplaySettingsChange? from($mx.Change change) => switch (change.key) {
         'brightness' => BrightnessChange(change.intValue ?? 80),
         _ => null,
       };
 
   /// The typed change for asset [id], if it is one of these assets.
-  static DisplayChange? fromAsset($core.String id) => switch (id) {
+  static DisplaySettingsChange? fromAsset($core.String id) => switch (id) {
         _ => null,
       };
 }
 
 /// `brightness` changed.
-final class BrightnessChange extends DisplayChange<$core.int> {
+final class BrightnessChange extends DisplaySettingsChange<$core.int> {
   const BrightnessChange(super.value);
 
   @$core.override
