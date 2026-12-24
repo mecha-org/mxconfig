@@ -16,7 +16,12 @@ nix.workspace = true
 thiserror.workspace = true
 inotify.workspace = true
 
+[features]
+# Helpers for apps' tests: `mxconfig::testing`.
+testing = []
+
 [dev-dependencies]
+mxconfig = { path = ".", features = ["testing"] }
 tempfile.workspace = true
 nix.workspace = true
 public-api = "0.52.2"

@@ -19,6 +19,7 @@ clap.workspace = true
 nix.workspace = true
 
 [dev-dependencies]
+mxconfig = { path = "../mxconfig", features = ["testing"] }
 futures-util.workspace = true
 tempfile.workspace = true
 zbus.workspace = true

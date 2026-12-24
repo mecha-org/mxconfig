@@ -135,7 +135,7 @@ impl Roots {
     }
 
     /// All roots under one directory.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "testing"))]
     pub(crate) fn under(base: &Path) -> Roots {
         Roots {
             schema_dirs: vec![base.join(SCHEMAS)],

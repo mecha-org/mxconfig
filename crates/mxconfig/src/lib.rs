@@ -17,6 +17,8 @@ mod sandbox;
 mod settings;
 mod source;
 mod space;
+#[cfg(feature = "testing")]
+pub mod testing;
 mod transport;
 mod watch;
 mod wire;

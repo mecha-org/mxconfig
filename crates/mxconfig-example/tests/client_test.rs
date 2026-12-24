@@ -280,6 +280,19 @@ fn a_client_named_like_standard_types_works() {
     assert_eq!(settings.settings().state(), State::Live);
 }
 
+/// An app's test keeps every layer in a temp dir, and finds the file a write lands in.
+#[test]
+fn the_testing_helpers_keep_settings_in_a_temp_dir() {
+    let dir = TempDir::new().unwrap();
+    let source = Source::with_roots(mxconfig::testing::roots(dir.path()));
+    let demo: DemoSettings = request(&source).unwrap();
+    demo.set_nickname("aux");
+    source.outcomes();
+    let file = mxconfig::testing::user_file::<DemoSettings>(dir.path());
+    assert_eq!(file, dir.path().join("user/org.mechanix.demo/config.toml"));
+    assert!(fs::read_to_string(file).unwrap().contains("aux"));
+}
+
 /// A client with typed arrays.
 mod lists {
     mxconfig::client!("tests/schemas/org.mechanix.app.lists.toml");

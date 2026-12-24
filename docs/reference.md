@@ -116,6 +116,8 @@ mxconfig-codegen dart schema/org.mechanix.lockscreen.toml lib/generated --name l
 # lib/generated/lock.dart, with LockSettings
 ```
 
+**Tests.** With the `testing` feature, enabled in dev-dependencies only, `mxconfig::testing::roots(dir)` puts every layer under one directory, for `Source::with_roots`. `testing::user_file::<DemoSettings>(dir)` is the file the client's writes land in there.
+
 ## Events and errors
 
 `outcome.event::<DemoSettings>()` turns an outcome into an `Event<DemoSettings>`, or `None` if it's about another namespace:
