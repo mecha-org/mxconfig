@@ -50,6 +50,7 @@ description = "Log extra detail."
 - An id like `org.mechanix.demo` is the app's own namespace. Ids with `desktop` or `privileged` in them are shared between apps. See [classes](reference.md#namespaces-and-classes).
 - `version` starts at `1`. It only changes with a [migration](reference.md#migrations).
 - Every key needs a `label` and a `description`.
+- Types and bounds are checked on every read and write, so the app doesn't check them again. A value that breaks them is dropped with a diagnostic, and a write of one fails.
 
 Keep the schema in the app's repository. Run `mxconfig check schema/org.mechanix.demo.toml` to validate it.
 
@@ -77,6 +78,8 @@ fn on_demo(app: &mut App, event: Event<DemoSettings>) {
         Event::Opened(demo) => {
             println!("accent is {}", demo.colors().accent());
             demo.colors().set_accent("#ff0000");
+            // Several keys at once, as one write.
+            demo.edit().colors_mode(demo_settings::ColorsMode::Light).verbose(true).write();
             app.demo = Some(demo);
         }
         Event::Changed(demo_settings::Change::ColorsAccent(accent)) => println!("accent is now {accent}"),
@@ -105,6 +108,7 @@ for outcome in source.outcomes() {
 
 What to know:
 
+- **Write through the client.** Its setters and `edit()` are typed. `Settings::write` with `Edit::set` takes key strings and raw values, for tools that have no client.
 - **Getters return at once. Writes finish later.** A setter returns nothing. The new value arrives as `Event::Changed`, or `Event::WriteFailed` says why it didn't land, a bad value included. A write that changes nothing raises nothing.
 - **Every change arrives the same way.** Your own writes, other apps' writes, hand edits and migrations all arrive as `Event::Changed`.
 - **Open once.** Opening a namespace again returns the same handle. The namespace closes when its last handle is dropped.
@@ -169,6 +173,7 @@ final colors = demo.colors;
 
 colors.accent;                       // '#7aa2f7', or the user's value
 colors.setAccent('#ff0000');         // arrives as a change, or on watchWriteFailed()
+demo.edit().colorsMode(ColorsMode.light).verbose(true).write();  // one write
 
 await for (final change in demo.changes()) {
   switch (change) {
