@@ -3,7 +3,7 @@
 use heck::ToSnakeCase;
 use mxconfig_schema::{AssetSchema, KeySchema, KeyType, Schema, Value};
 
-use crate::{Scope, default, doc, float, header, ident, key_doc, owner};
+use crate::{Scope, default, doc, header, ident, key_doc, owner};
 
 /// Rust keywords, which can't be used as identifiers.
 const KEYWORDS: &[&str] = &[
@@ -62,7 +62,7 @@ pub mod {module} {{
         header = header(schema).trim_end(),
     );
     for key in schema.keys() {
-        if let KeyType::Enum(values) = &key.ty {
+        if let Some(values) = crate::enum_values(key) {
             let ty = types.claim(path_type(key), &owner("key", &key.path))?;
             out += &enumeration(key, &ty, values)?;
         }
@@ -423,70 +423,143 @@ const SOME: &str = "::core::option::Option::Some";
 /// `None`, written in full so no name in the app's module hides it.
 const NONE: &str = "::core::option::Option::None";
 
-/// The generated code for each key type.
-fn kind(key: &KeySchema) -> Result<Kind, String> {
-    let enum_ty = path_type(key);
-    let enum_read = format!("v.as_str().and_then({enum_ty}::parse)");
-    let into = format!("impl ::core::convert::Into<{STRING}>");
-    // Per type: the Rust type, its `mxconfig::Value` variant, and code reading `v`.
-    let (ty, variant, read) = match &key.ty {
-        KeyType::String => (STRING, "String", "v.as_str().map(str::to_string)"),
-        KeyType::Datetime => (
+/// How a scalar type is read and written in Rust.
+struct Scalar {
+    /// The Rust type.
+    ty: String,
+    /// The setter's parameter type.
+    param: String,
+    /// Its `mxconfig::Value` variant.
+    variant: &'static str,
+    /// Code that reads a `&Value` named `v` as an `Option` of `ty`.
+    read: String,
+    /// Code that builds the variant's payload from `value`.
+    payload: &'static str,
+}
+
+/// The generated code for a scalar type, or `None` for arrays and maps.
+fn scalar(ty: &KeyType, enum_ty: &str) -> Option<Scalar> {
+    // A type whose setter takes it as is.
+    let plain = |ty: &str, variant, read: &str| Scalar {
+        ty: ty.to_string(),
+        param: ty.to_string(),
+        variant,
+        read: read.to_string(),
+        payload: "value",
+    };
+    Some(match ty {
+        KeyType::String => Scalar {
+            ty: STRING.to_string(),
+            param: format!("impl ::core::convert::Into<{STRING}>"),
+            variant: "String",
+            read: "v.as_str().map(str::to_string)".to_string(),
+            payload: "value.into()",
+        },
+        KeyType::Enum(_) => Scalar {
+            ty: enum_ty.to_string(),
+            param: enum_ty.to_string(),
+            variant: "String",
+            read: format!("v.as_str().and_then({enum_ty}::parse)"),
+            payload: "value.as_str().to_string()",
+        },
+        KeyType::Datetime => plain(
             "::mxconfig::Datetime",
             "Datetime",
             "v.as_datetime().copied()",
         ),
-        KeyType::Integer => ("i64", "Integer", "v.as_integer()"),
-        KeyType::Float => ("f64", "Float", "::mxconfig::value::as_f64(&v)"),
-        KeyType::Bool => ("bool", "Boolean", "v.as_bool()"),
-        KeyType::Enum(_) => (enum_ty.as_str(), "String", enum_read.as_str()),
-        KeyType::Array(_) => (
-            "::std::vec::Vec<::mxconfig::Value>",
-            "Array",
-            "v.as_array().cloned()",
-        ),
-        KeyType::Map(_) => ("::mxconfig::Table", "Table", "v.as_table().cloned()"),
-    };
-    // The setter's parameter, and the variant's payload built from it.
-    let (param, payload) = match key.ty {
-        KeyType::String => (into.as_str(), "value.into()"),
-        KeyType::Enum(_) => (ty, "value.as_str().to_string()"),
-        _ => (ty, "value"),
+        KeyType::Integer => plain("i64", "Integer", "v.as_integer()"),
+        KeyType::Float => plain("f64", "Float", "::mxconfig::value::as_f64(&v)"),
+        KeyType::Bool => plain("bool", "Boolean", "v.as_bool()"),
+        KeyType::Array(_) | KeyType::Map(_) => return None,
+    })
+}
+
+/// The generated code for each key type.
+fn kind(key: &KeySchema) -> Result<Kind, String> {
+    let enum_ty = path_type(key);
+    let (ty, param, read, write) = if let Some(s) = scalar(&key.ty, &enum_ty) {
+        let write = format!("::mxconfig::Value::{}({})", s.variant, s.payload);
+        (s.ty, s.param, s.read, write)
+    } else if let Some(s) = crate::scalar_element(key).and_then(|e| scalar(e, &enum_ty)) {
+        // An array of scalars is a `Vec` of them.
+        (
+            format!("::std::vec::Vec<{}>", s.ty),
+            format!("impl ::core::iter::IntoIterator<Item = {}>", s.param),
+            format!(
+                "v.as_array().map(|v| v.iter().filter_map(|v| {}).collect())",
+                s.read
+            ),
+            format!(
+                "::mxconfig::Value::Array(value.into_iter().map(|value| ::mxconfig::Value::{}({})).collect())",
+                s.variant, s.payload
+            ),
+        )
+    } else if matches!(key.ty, KeyType::Map(_)) {
+        (
+            "::mxconfig::Table".to_string(),
+            "::mxconfig::Table".to_string(),
+            "v.as_table().cloned()".to_string(),
+            "::mxconfig::Value::Table(value)".to_string(),
+        )
+    } else {
+        (
+            "::std::vec::Vec<::mxconfig::Value>".to_string(),
+            "::std::vec::Vec<::mxconfig::Value>".to_string(),
+            "v.as_array().cloned()".to_string(),
+            "::mxconfig::Value::Array(value)".to_string(),
+        )
     };
     let read = format!(".and_then(|v| {read})");
     let (ty, read) = match fallback(key, &enum_ty)? {
-        Some(fallback) => (ty.to_string(), format!("{read}{fallback}")),
+        Some(fallback) => (ty, format!("{read}{fallback}")),
         None => (format!("::core::option::Option<{ty}>"), read),
     };
     Ok(Kind {
         ty,
-        param: param.to_string(),
+        param,
         read,
-        write: format!("::mxconfig::Value::{variant}({payload})"),
+        write,
     })
 }
 
 /// Code for the schema's default, used when a getter finds no value.
 fn fallback(key: &KeySchema, enum_ty: &str) -> Result<Option<String>, String> {
-    Ok(default(key)?.map(|default| match default {
-        Value::String(s) if matches!(key.ty, KeyType::Enum(_)) => {
-            format!(".unwrap_or({enum_ty}::{})", pascal(s))
-        }
-        Value::String(s) if s.is_empty() => ".unwrap_or_default()".to_string(),
-        Value::String(s) => format!(".unwrap_or_else(|| {s:?}.to_string())"),
-        Value::Integer(i) => format!(".unwrap_or({i})"),
-        Value::Float(f) => format!(".unwrap_or({})", float(*f, FLOATS)),
-        Value::Boolean(b) => format!(".unwrap_or({b})"),
-        Value::Datetime(d) => format!(
-            ".unwrap_or_else(|| {:?}.parse().expect(\"the schema's default\"))",
-            d.to_string()
-        ),
-        Value::Array(_) | Value::Table(_) => ".unwrap_or_default()".to_string(),
-    }))
+    // Only `Copy` values are built eagerly.
+    let lazy = matches!(
+        key.ty,
+        KeyType::String | KeyType::Datetime | KeyType::Array(_)
+    );
+    Ok(
+        default(key)?.map(|default| match literal(default, &key.ty, enum_ty) {
+            None => ".unwrap_or_default()".to_string(),
+            Some(lit) if lazy => format!(".unwrap_or_else(|| {lit})"),
+            Some(lit) => format!(".unwrap_or({lit})"),
+        }),
+    )
 }
 
-/// Rust's names for NaN, infinity and negative infinity.
-const FLOATS: [&str; 3] = ["f64::NAN", "f64::INFINITY", "f64::NEG_INFINITY"];
+/// `value` as a Rust expression of type `ty`, if it has one.
+fn literal(value: &Value, ty: &KeyType, enum_ty: &str) -> Option<String> {
+    Some(match (value, ty) {
+        (Value::String(s), KeyType::Enum(_)) => format!("{enum_ty}::{}", pascal(s)),
+        (Value::String(s), _) => format!("{s:?}.to_string()"),
+        (Value::Datetime(d), _) => format!(
+            "{:?}.parse().expect(\"the schema's default\")",
+            d.to_string()
+        ),
+        (Value::Integer(i), _) => i.to_string(),
+        (Value::Float(f), _) => format!("{f:?}"),
+        (Value::Boolean(b), _) => b.to_string(),
+        (Value::Array(items), KeyType::Array(Some(element))) if crate::is_scalar(element) => {
+            let items = items
+                .iter()
+                .map(|item| literal(item, element, enum_ty))
+                .collect::<Option<Vec<_>>>()?;
+            format!("::std::vec![{}]", items.join(", "))
+        }
+        _ => return None,
+    })
+}
 
 /// `text` as a raw string literal, with enough `#`s to hold it.
 fn raw(text: &str) -> String {

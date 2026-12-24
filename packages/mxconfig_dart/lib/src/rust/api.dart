@@ -7,6 +7,7 @@ import 'api/source.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `set_array`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MxEdits>>
@@ -20,11 +21,19 @@ abstract class MxEdits implements RustOpaqueInterface {
 
   void setBool({required String key, required bool value});
 
+  void setBools({required String key, required List<bool> values});
+
   void setDouble({required String key, required double value});
+
+  void setDoubles({required String key, required List<double> values});
 
   void setInt({required String key, required PlatformInt64 value});
 
+  void setInts({required String key, required Int64List values});
+
   void setString({required String key, required String value});
+
+  void setStrings({required String key, required List<String> values});
 
   /// Set a TOML value such as `35` or `[1, 2]`. Throws if it isn't TOML.
   void setToml({required String key, required String value});
@@ -46,12 +55,21 @@ abstract class MxSettings implements RustOpaqueInterface {
 
   bool? getBool({required String key});
 
+  List<bool>? getBools({required String key});
+
   double? getDouble({required String key});
+
+  Float64List? getDoubles({required String key});
 
   PlatformInt64? getInt({required String key});
 
+  Int64List? getInts({required String key});
+
   /// The value of `key`, or `null` when it is unset.
   String? getString({required String key});
+
+  /// An array of strings or datetimes, or `null` when it is unset or isn't one.
+  List<String>? getStrings({required String key});
 
   /// The value as TOML text. Used for arrays and maps.
   String? getToml({required String key});
@@ -91,6 +109,12 @@ class Change {
   final double? doubleValue;
   final bool? boolValue;
 
+  /// The new array as each Dart list type, if it is one.
+  final List<String>? stringsValue;
+  final Int64List? intsValue;
+  final Float64List? doublesValue;
+  final List<bool>? boolsValue;
+
   const Change({
     required this.namespace,
     required this.key,
@@ -99,6 +123,10 @@ class Change {
     this.intValue,
     this.doubleValue,
     this.boolValue,
+    this.stringsValue,
+    this.intsValue,
+    this.doublesValue,
+    this.boolsValue,
   });
 
   /// Whether the key became unset.
@@ -112,7 +140,11 @@ class Change {
       stringValue.hashCode ^
       intValue.hashCode ^
       doubleValue.hashCode ^
-      boolValue.hashCode;
+      boolValue.hashCode ^
+      stringsValue.hashCode ^
+      intsValue.hashCode ^
+      doublesValue.hashCode ^
+      boolsValue.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -125,7 +157,11 @@ class Change {
           stringValue == other.stringValue &&
           intValue == other.intValue &&
           doubleValue == other.doubleValue &&
-          boolValue == other.boolValue;
+          boolValue == other.boolValue &&
+          stringsValue == other.stringsValue &&
+          intsValue == other.intsValue &&
+          doublesValue == other.doublesValue &&
+          boolsValue == other.boolsValue;
 }
 
 /// A schema, for settings UIs.

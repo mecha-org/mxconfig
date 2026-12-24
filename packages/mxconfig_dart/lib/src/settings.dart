@@ -5,6 +5,9 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart'
+    as frb show Int64List;
+
 import 'runtime.dart';
 import 'rust/api.dart';
 import 'rust/api/source.dart' as source;
@@ -59,6 +62,15 @@ class Settings {
   /// The value as TOML text. Used for arrays and maps.
   String? getToml(String key) => _inner.getToml(key: key);
 
+  /// An array of strings or datetimes, or `null` when it is unset or isn't one.
+  List<String>? getStrings(String key) => _inner.getStrings(key: key);
+
+  List<int>? getInts(String key) => _inner.getInts(key: key)?.inner;
+
+  List<double>? getDoubles(String key) => _inner.getDoubles(key: key);
+
+  List<bool>? getBools(String key) => _inner.getBools(key: key);
+
   /// Write [value] to [key]. The new value arrives on [watch], and a
   /// failure on [watchWriteFailed].
   void setString(String key, String value) =>
@@ -70,6 +82,18 @@ class Settings {
       edit().setDouble(key, value).write();
 
   void setBool(String key, bool value) => edit().setBool(key, value).write();
+
+  void setStrings(String key, List<String> values) =>
+      edit().setStrings(key, values).write();
+
+  void setInts(String key, List<int> values) =>
+      edit().setInts(key, values).write();
+
+  void setDoubles(String key, List<double> values) =>
+      edit().setDoubles(key, values).write();
+
+  void setBools(String key, List<bool> values) =>
+      edit().setBools(key, values).write();
 
   /// Write a TOML value such as `35` or `[1, 2]` to [key].
   /// Throws if [value] isn't TOML.
@@ -185,6 +209,18 @@ class SettingsEdit {
 
   SettingsEdit setBool(String key, bool value) =>
       this.._edits.setBool(key: key, value: value);
+
+  SettingsEdit setStrings(String key, List<String> values) =>
+      this.._edits.setStrings(key: key, values: values);
+
+  SettingsEdit setInts(String key, List<int> values) =>
+      this.._edits.setInts(key: key, values: frb.Int64List.fromList(values));
+
+  SettingsEdit setDoubles(String key, List<double> values) =>
+      this.._edits.setDoubles(key: key, values: values);
+
+  SettingsEdit setBools(String key, List<bool> values) =>
+      this.._edits.setBools(key: key, values: values);
 
   /// Set a TOML value such as `35` or `[1, 2]`. Throws if [value] isn't TOML.
   SettingsEdit setToml(String key, String value) =>

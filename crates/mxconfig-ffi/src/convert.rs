@@ -224,9 +224,21 @@ pub(crate) fn arg(arg: MxArg, source: &Source, bus: Bus) -> Arg {
     }
 }
 
+/// An array's elements read by `item`, if every one reads.
+pub(crate) fn items<T>(
+    value: &mxconfig::Value,
+    item: impl Fn(&mxconfig::Value) -> Option<T>,
+) -> Option<Vec<T>> {
+    value.as_array()?.iter().map(item).collect()
+}
+
 fn mx_change(change: mxconfig::Change) -> Change {
     let value = change.value.as_ref();
     Change {
+        strings_value: value.and_then(|v| items(v, mxconfig::value::to_text)),
+        ints_value: value.and_then(|v| items(v, mxconfig::Value::as_integer)),
+        doubles_value: value.and_then(|v| items(v, mxconfig::value::as_f64)),
+        bools_value: value.and_then(|v| items(v, mxconfig::Value::as_bool)),
         string_value: value.and_then(mxconfig::value::to_text),
         int_value: value.and_then(mxconfig::Value::as_integer),
         double_value: value.and_then(mxconfig::value::as_f64),

@@ -9,7 +9,7 @@ pub use rust::rust;
 use std::collections::BTreeMap;
 
 use heck::{ToSnakeCase, ToUpperCamelCase};
-use mxconfig_schema::{AssetSchema, KeySchema, Schema, Value};
+use mxconfig_schema::{AssetSchema, KeySchema, KeyType, Schema, Value};
 
 /// Generate both clients, as `(file_name, contents)` pairs.
 pub fn all(schema: &Schema, name: Option<&str>) -> Result<Vec<(String, String)>, String> {
@@ -60,20 +60,30 @@ pub(crate) fn path_type(key: &KeySchema, lead: &str) -> String {
     pascal(&format!("{} {}", key.group, key.id), lead)
 }
 
+/// Whether `ty` is a single value, not an array or map.
+pub(crate) fn is_scalar(ty: &KeyType) -> bool {
+    !matches!(ty, KeyType::Array(_) | KeyType::Map(_))
+}
+
+/// The element type of an array key whose elements are scalars.
+pub(crate) fn scalar_element(key: &KeySchema) -> Option<&KeyType> {
+    match &key.ty {
+        KeyType::Array(Some(element)) if is_scalar(element) => Some(element),
+        _ => None,
+    }
+}
+
+/// The values of an enum key, or of an array key's enum elements.
+pub(crate) fn enum_values(key: &KeySchema) -> Option<&[String]> {
+    match (&key.ty, scalar_element(key)) {
+        (KeyType::Enum(values), _) | (_, Some(KeyType::Enum(values))) => Some(values),
+        _ => None,
+    }
+}
+
 /// The type name for an asset: `layout` -> `AssetLayout`.
 pub(crate) fn asset_type(asset: &AssetSchema, lead: &str) -> String {
     pascal(&format!("asset {}", asset.id), lead)
-}
-
-/// `f` as a literal, or one of the `[nan, infinity, negative]` names.
-pub(crate) fn float(f: f64, [nan, infinity, negative]: [&str; 3]) -> String {
-    if f.is_nan() {
-        nan.into()
-    } else if f.is_infinite() {
-        if f > 0.0 { infinity } else { negative }.into()
-    } else {
-        format!("{f:?}")
-    }
 }
 
 /// `name` as a valid identifier, with `lead` before a digit and `_` added if it is `taken`.

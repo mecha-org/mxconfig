@@ -100,8 +100,9 @@ fn an_app_reads_its_defaults() {
     assert_eq!(demo.colors().scale(), 1.0);
     assert!(!demo.verbose());
     assert_eq!(demo.nickname(), None, "a key with no default starts unset");
+    assert_eq!(demo.zoom_steps(), [1.0, 1.25, 1.5]);
     assert_eq!(demo.settings().revision(), 0);
-    assert_eq!(demo.settings().describe().keys().len(), 7);
+    assert_eq!(demo.settings().describe().keys().len(), 8);
 }
 
 #[test]
@@ -277,6 +278,63 @@ fn a_client_named_like_standard_types_works() {
     assert_eq!(settings.try_into_(), None);
     assert_eq!(settings._1x(), None);
     assert_eq!(settings.settings().state(), State::Live);
+}
+
+/// A client with typed arrays.
+mod lists {
+    mxconfig::client!("tests/schemas/org.mechanix.app.lists.toml");
+}
+
+#[test]
+fn arrays_with_an_element_type_are_typed() {
+    use lists::lists_settings::{Change, Modes};
+
+    let dir = TempDir::new().unwrap();
+    let source = in_dir(&dir);
+    let lists: lists::ListsSettings = request(&source).unwrap();
+    assert_eq!(lists.levels(), vec![0.0, 0.5, 1.0]);
+    assert_eq!(lists.names(), None);
+    assert_eq!(lists.counts(), Vec::<i64>::new());
+    assert_eq!(lists.modes(), vec![Modes::Fast]);
+    assert_eq!(lists.scale(), 2.0);
+
+    lists
+        .edit()
+        .levels([0.2, 0.8])
+        .names(["a", "b"])
+        .modes([Modes::Slow, Modes::Fast])
+        .write();
+    let mut changes: Vec<Change> = source
+        .outcomes()
+        .iter()
+        .filter_map(|o| match o.event::<lists::ListsSettings>()? {
+            Event::Changed(change) => Some(change),
+            _ => None,
+        })
+        .collect();
+    changes.sort_by_key(|c| format!("{c:?}"));
+    assert_eq!(
+        changes,
+        [
+            Change::Levels(vec![0.2, 0.8]),
+            Change::Modes(vec![Modes::Slow, Modes::Fast]),
+            Change::Names(Some(vec!["a".into(), "b".into()])),
+        ]
+    );
+    assert_eq!(lists.names(), Some(vec!["a".to_string(), "b".to_string()]));
+
+    // A non-finite element is refused, and the key keeps its value.
+    lists.set_levels([f64::NAN]);
+    let events: Vec<_> = source
+        .outcomes()
+        .iter()
+        .filter_map(Outcome::event::<lists::ListsSettings>)
+        .collect();
+    let [Event::WriteFailed { error, .. }] = &*events else {
+        panic!("{events:?}")
+    };
+    assert_eq!(error.kind(), ErrorKind::Invalid, "{error}");
+    assert_eq!(lists.levels(), vec![0.2, 0.8]);
 }
 
 #[test]

@@ -162,9 +162,10 @@ fn the_rust_face_is_typed_and_complete() {
             "#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]",
             "    #[default]\n    Dark,",
             "::mxconfig::Value::String(value.as_str().to_string())",
-            // A key without a default is optional. Arrays are `Vec<Value>`.
+            // A key without a default is optional. Arrays are `Vec`s of their element type.
             "pub fn nickname(&self) -> ::core::option::Option<::std::string::String> {",
-            "pub fn recent(&self) -> ::core::option::Option<::std::vec::Vec<::mxconfig::Value>> {",
+            "pub fn recent(&self) -> ::core::option::Option<::std::vec::Vec<::std::string::String>> {",
+            "pub fn set_recent(&self, value: impl ::core::iter::IntoIterator<Item = impl ::core::convert::Into<::std::string::String>>)",
             "pub fn verbose(&self) -> bool {",
             // Enums parse and print their schema spelling.
             "pub fn as_str(self) -> &'static str {",
@@ -250,9 +251,10 @@ fn the_dart_face_is_typed_and_complete() {
             "settings.watchTyped(DemoSettingsChange.from, DemoSettingsChange.fromAsset);",
             // No assets, so no asset change.
             "static DemoSettingsChange? fromAsset($core.String id) => switch (id) {\n        _ => null,\n      };",
-            // No default means a nullable getter. Arrays are read as TOML text.
+            // No default means a nullable getter. Arrays are lists of their element type.
             "$core.String? get nickname => settings.getString('nickname');",
-            "$core.String? get recent => settings.getToml('recent');",
+            "$core.List<$core.String>? get recent => settings.getStrings('recent');",
+            "void setRecent($core.List<$core.String> value) => settings.setStrings('recent', value);",
             // An edit sets and clears keys by path, and writes them as one batch.
             "DemoSettingsEdit edit() => DemoSettingsEdit._(settings.edit());",
             "class DemoSettingsEdit {",
