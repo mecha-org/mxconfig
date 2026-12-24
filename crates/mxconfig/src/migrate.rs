@@ -321,11 +321,16 @@ fn coerce(item: &Item, from: &KeyType, to: &KeyType) -> Option<Item> {
     if from == to {
         return Some(item.clone());
     }
+    // A float key may hold an integer.
+    let float = || {
+        item.as_float()
+            .or_else(|| item.as_integer().map(|i| i as f64))
+    };
     Some(match (from, to) {
         (KeyType::Integer, KeyType::Float) => value(item.as_integer()? as f64),
-        (KeyType::Float, KeyType::Integer) => value(item.as_float()? as i64),
+        (KeyType::Float, KeyType::Integer) => value(float()? as i64),
         (KeyType::Integer, KeyType::String) => value(item.as_integer()?.to_string()),
-        (KeyType::Float, KeyType::String) => value(item.as_float()?.to_string()),
+        (KeyType::Float, KeyType::String) => value(float()?.to_string()),
         (KeyType::Bool, KeyType::String) => value(item.as_bool()?.to_string()),
         (KeyType::String, KeyType::Integer) => value(item.as_str()?.parse::<i64>().ok()?),
         (KeyType::String, KeyType::Float) => value(item.as_str()?.parse::<f64>().ok()?),

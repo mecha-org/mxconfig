@@ -19,6 +19,7 @@ The details behind [getting started](getting-started.md).
 [Getting started](getting-started.md#write-a-schema) has a full example.
 
 - **Types:** `string`, `integer`, `float`, `bool`, `datetime`, `array`, `map`, and `enum` with `values`. Arrays and maps may declare `element`.
+- **Floats:** a float key also takes an integer, such as `scale = 2`. NaN and infinity are refused.
 - **Bounds:** `min`, `max` and `max_length` are checked on every write, and reported when a file breaks them.
 - **Defaults:** a key without a `default` starts unset.
 - **Groups:** `[keys.colors.accent]` is in group `colors`. `[keys.verbose]` is ungrouped. `order` sorts groups and keys, with ungrouped keys last. Every group needs a `label`.

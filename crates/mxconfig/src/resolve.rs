@@ -86,6 +86,7 @@ impl Resolved {
     fn accept(&mut self, key: &KeySchema, value: Value, origin: Origin, source: &str) {
         let reasons = key.check(&value);
         if reasons.is_empty() {
+            let value = key.ty.normalize(value);
             self.entries
                 .insert(key.path.clone(), Entry { value, origin });
             return;

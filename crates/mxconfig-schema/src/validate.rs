@@ -2,7 +2,7 @@
 
 use crate::error::Diagnostic;
 use crate::schema::{KeySchema, KeyType, Schema};
-use crate::value::{Value, as_f64, type_name};
+use crate::value::{Value, as_f64};
 
 impl Schema {
     /// Lint the schema. An empty result means it is valid.
@@ -70,17 +70,7 @@ impl Schema {
 impl KeySchema {
     /// The reasons `value` is invalid for this key.
     pub fn check(&self, value: &Value) -> Vec<String> {
-        if !self.ty.matches(value) {
-            let reason = match (&self.ty, value) {
-                (KeyType::Enum(values), Value::String(s)) => {
-                    format!("is `{s}`, not one of {}", values.join(", "))
-                }
-                _ => format!(
-                    "is {} but the schema declares {}",
-                    type_name(value),
-                    self.ty
-                ),
-            };
+        if let Some(reason) = self.ty.mismatch(value) {
             return vec![reason];
         }
 
@@ -103,32 +93,72 @@ impl KeySchema {
             reasons.push(format!("is longer than max_length {max}"));
         }
         if let KeyType::Array(Some(element)) | KeyType::Map(Some(element)) = &self.ty {
-            for (at, item) in mismatches(value, element) {
-                let found = type_name(item);
-                reasons.push(format!(
-                    "has {found} at {at}, but the element type is {element}"
-                ));
-            }
+            reasons.extend(mismatches(value, element));
         }
         reasons
     }
 }
 
-/// The `(location, element)` pairs that don't match `element`.
-fn mismatches<'a>(value: &'a Value, element: &KeyType) -> Vec<(String, &'a Value)> {
-    let bad = |item: &&Value| !element.matches(item);
+/// Why each of an array's or map's elements doesn't have type `element`.
+fn mismatches(value: &Value, element: &KeyType) -> Vec<String> {
+    let said = |reason: String, at: String| format!("has an element at {at} that {reason}");
     match value {
         Value::Array(items) => items
             .iter()
             .enumerate()
-            .filter(|(_, item)| bad(item))
-            .map(|(i, item)| (format!("[{i}]"), item))
+            .filter_map(|(i, item)| Some(said(element.mismatch(item)?, format!("[{i}]"))))
             .collect(),
         Value::Table(map) => map
             .iter()
-            .filter(|(_, item)| bad(item))
-            .map(|(k, item)| (format!("`{k}`"), item))
+            .filter_map(|(k, item)| Some(said(element.mismatch(item)?, format!("`{k}`"))))
             .collect(),
         _ => Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Schema, Value};
+
+    const SCHEMA: &str = r#"
+namespace = "org.example.app"
+version = 1
+
+[keys.scale]
+type = "float"
+label = "Scale"
+description = "Scale."
+min = 0.5
+max = 3.0
+
+[keys.curve]
+type = "array"
+element = "float"
+label = "Curve"
+description = "Curve."
+"#;
+
+    fn check(key: &str, value: &Value) -> Vec<String> {
+        Schema::parse(SCHEMA)
+            .unwrap()
+            .key(key)
+            .unwrap()
+            .check(value)
+    }
+
+    #[test]
+    fn a_float_key_takes_an_integer() {
+        assert_eq!(check("scale", &Value::Integer(2)), Vec::<String>::new());
+        let curve = Value::Array(vec![Value::Integer(0), Value::Float(0.5)]);
+        assert_eq!(check("curve", &curve), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_float_key_refuses_nan_and_infinity() {
+        for f in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(check("scale", &Value::Float(f)).len(), 1, "{f}");
+            let curve = Value::Array(vec![Value::Float(1.0), Value::Float(f)]);
+            assert_eq!(check("curve", &curve).len(), 1, "{f}");
+        }
     }
 }
