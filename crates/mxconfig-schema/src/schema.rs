@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::class::Class;
 use crate::error::{Error, Kind};
 use crate::migration::{Migration, Op};
-use crate::value::Value;
+use crate::value::{Value, as_f64, type_name};
 
 /// Where an app's own namespace is read, and whether the other may stand in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
@@ -47,14 +47,46 @@ impl KeyType {
     pub(crate) fn matches(&self, value: &Value) -> bool {
         match (self, value) {
             (KeyType::Enum(values), Value::String(s)) => values.contains(s),
+            (KeyType::Float, Value::Float(f)) => f.is_finite(),
             (KeyType::String, Value::String(_))
-            | (KeyType::Integer, Value::Integer(_))
-            | (KeyType::Float, Value::Float(_))
+            | (KeyType::Integer | KeyType::Float, Value::Integer(_))
             | (KeyType::Bool, Value::Boolean(_))
             | (KeyType::Datetime, Value::Datetime(_))
             | (KeyType::Array(_), Value::Array(_))
             | (KeyType::Map(_), Value::Table(_)) => true,
             _ => false,
+        }
+    }
+
+    /// Why `value` doesn't have this type, if it doesn't.
+    pub(crate) fn mismatch(&self, value: &Value) -> Option<String> {
+        if self.matches(value) {
+            return None;
+        }
+        Some(match (self, value) {
+            (KeyType::Enum(values), Value::String(s)) => {
+                format!("is `{s}`, not one of {}", values.join(", "))
+            }
+            (_, Value::Float(f)) if !f.is_finite() => format!("is {f}, not a finite number"),
+            _ => format!("is {} but the schema declares {self}", type_name(value)),
+        })
+    }
+
+    /// `value` with integers made floats where this type wants floats.
+    pub fn normalize(&self, value: Value) -> Value {
+        match (self, value) {
+            (KeyType::Float, value @ Value::Integer(_)) => {
+                as_f64(&value).map_or(value, Value::Float)
+            }
+            (KeyType::Array(Some(element)), Value::Array(items)) => {
+                Value::Array(items.into_iter().map(|v| element.normalize(v)).collect())
+            }
+            (KeyType::Map(Some(element)), Value::Table(map)) => Value::Table(
+                map.into_iter()
+                    .map(|(k, v)| (k, element.normalize(v)))
+                    .collect(),
+            ),
+            (_, value) => value,
         }
     }
 }
@@ -152,12 +184,13 @@ impl KeySchema {
             KeyType::Map(_) => KeyType::Map(element),
             ty => ty,
         };
+        let default = raw.default.map(|d| ty.normalize(d));
         Ok(KeySchema {
             id: id.to_string(),
             group: group.to_string(),
             path,
             ty,
-            default: raw.default,
+            default,
             label: raw.label,
             description: raw.description,
             order: raw.order,

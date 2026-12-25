@@ -194,7 +194,9 @@ description = "d"
 "#;
     let diags = Schema::parse(src).unwrap().validate();
     assert!(
-        diags.iter().any(|d| d.message().contains("element type")),
+        diags
+            .iter()
+            .any(|d| d.message().contains("element at [0] that is string")),
         "{diags:?}"
     );
 }

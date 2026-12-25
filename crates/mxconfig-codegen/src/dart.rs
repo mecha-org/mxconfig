@@ -3,7 +3,7 @@
 use heck::{ToLowerCamelCase, ToUpperCamelCase};
 use mxconfig_schema::{AssetSchema, KeySchema, KeyType, Schema, Value};
 
-use crate::{Scope, default, doc, float, header, ident, key_doc, owner};
+use crate::{Scope, default, doc, header, ident, key_doc, owner};
 
 /// The Dart package the generated clients use.
 const PACKAGE: &str = "mxconfig_dart";
@@ -60,7 +60,7 @@ pub fn dart(schema: &Schema, name: Option<&str>) -> Result<String, String> {
     }
     out += &format!("\nimport 'package:{PACKAGE}/mxconfig.dart' as $mx;\n");
     for key in schema.keys() {
-        if let KeyType::Enum(values) = &key.ty {
+        if let Some(values) = crate::enum_values(key) {
             let ty = types.claim(path_type(key), &owner("key", &key.path))?;
             out += &enumeration(key, &ty, values)?;
         }
@@ -405,65 +405,88 @@ struct Kind {
 fn kind(key: &KeySchema) -> Result<Kind, String> {
     let lit = string(&key.path);
     let enum_ty = path_type(key);
-    let is_enum = matches!(key.ty, KeyType::Enum(_));
+    // An array of scalars is a `List` of them.
+    let element = crate::scalar_element(key);
+    let many = element.is_some();
+    let of = element.unwrap_or(&key.ty);
+    let is_enum = matches!(of, KeyType::Enum(_));
     // Per type: Dart type, getter method, `Change` field and setter.
-    let (ty, getter, field, setter) = match &key.ty {
-        KeyType::String => ("$core.String", "getString", "stringValue", "setString"),
-        KeyType::Datetime => ("$core.String", "getString", "stringValue", "setToml"),
-        KeyType::Integer => ("$core.int", "getInt", "intValue", "setInt"),
-        KeyType::Float => ("$core.double", "getDouble", "doubleValue", "setDouble"),
-        KeyType::Bool => ("$core.bool", "getBool", "boolValue", "setBool"),
-        KeyType::Enum(_) => (enum_ty.as_str(), "getString", "stringValue", "setString"),
-        KeyType::Array(_) | KeyType::Map(_) => ("$core.String", "getToml", "value", "setToml"),
+    let (item, getter, field, setter) = match (of, many) {
+        (KeyType::String, false) => ("$core.String", "getString", "stringValue", "setString"),
+        (KeyType::Datetime, false) => ("$core.String", "getString", "stringValue", "setToml"),
+        (KeyType::Integer, false) => ("$core.int", "getInt", "intValue", "setInt"),
+        (KeyType::Float, false) => ("$core.double", "getDouble", "doubleValue", "setDouble"),
+        (KeyType::Bool, false) => ("$core.bool", "getBool", "boolValue", "setBool"),
+        (KeyType::Enum(_), false) => (enum_ty.as_str(), "getString", "stringValue", "setString"),
+        (KeyType::String, true) => ("$core.String", "getStrings", "stringsValue", "setStrings"),
+        (KeyType::Datetime, true) => ("$core.String", "getStrings", "stringsValue", "setToml"),
+        (KeyType::Integer, true) => ("$core.int", "getInts", "intsValue?.inner", "setInts"),
+        (KeyType::Float, true) => ("$core.double", "getDoubles", "doublesValue", "setDoubles"),
+        (KeyType::Bool, true) => ("$core.bool", "getBools", "boolsValue", "setBools"),
+        (KeyType::Enum(_), true) => (enum_ty.as_str(), "getStrings", "stringsValue", "setStrings"),
+        (KeyType::Array(_) | KeyType::Map(_), _) => ("$core.String", "getToml", "value", "setToml"),
+    };
+    let ty = if many {
+        format!("$core.List<{item}>")
+    } else {
+        item.to_string()
     };
     let fallback = fallback(key, &enum_ty)?;
     // Turns code that reads the raw value into code that reads `ty`.
     let typed = |raw: String| {
-        let value = if is_enum {
-            format!("{enum_ty}.parse({raw})")
-        } else {
-            raw
+        let value = match (is_enum, many) {
+            (true, false) => format!("{enum_ty}.parse({raw})"),
+            (true, true) => format!("{raw}?.map((v) => {enum_ty}.parse(v)!).toList()"),
+            _ => raw,
         };
         match &fallback {
             Some(or) => format!("{value} ?? {or}"),
             None => value,
         }
     };
-    let value = if is_enum { "value.value" } else { "value" };
+    let value = match (of, many) {
+        (KeyType::Enum(_), false) => "value.value",
+        (KeyType::Enum(_), true) => "[for (final v in value) v.value]",
+        (KeyType::Datetime, true) => "'[${value.join(', ')}]'",
+        _ => "value",
+    };
     Ok(Kind {
         ty: if fallback.is_some() {
-            ty.to_string()
+            ty.clone()
         } else {
             format!("{ty}?")
         },
         read: typed(format!("settings.{getter}({lit})")),
         decode: typed(format!("change.{field}")),
-        param: ty.to_string(),
+        param: ty,
         write: format!("{setter}({lit}, {value})"),
     })
 }
 
 /// The schema's default as a Dart literal, if there is one.
 fn fallback(key: &KeySchema, enum_ty: &str) -> Result<Option<String>, String> {
-    Ok(default(key)?.and_then(|default| match default {
-        Value::String(s) if matches!(key.ty, KeyType::Enum(_)) => {
-            Some(format!("{enum_ty}.{}", camel(s, ENUM_MEMBERS)))
-        }
-        Value::String(s) => Some(string(s)),
-        Value::Datetime(d) => Some(string(&d.to_string())),
-        Value::Integer(i) => Some(i.to_string()),
-        Value::Float(f) => Some(float(*f, FLOATS)),
-        Value::Boolean(b) => Some(b.to_string()),
-        Value::Array(_) | Value::Table(_) => None,
-    }))
+    Ok(default(key)?.and_then(|default| literal(default, &key.ty, enum_ty)))
 }
 
-/// Dart's names for NaN, infinity and negative infinity.
-const FLOATS: [&str; 3] = [
-    "$core.double.nan",
-    "$core.double.infinity",
-    "$core.double.negativeInfinity",
-];
+/// `value` as a Dart literal of type `ty`, if it has one.
+fn literal(value: &Value, ty: &KeyType, enum_ty: &str) -> Option<String> {
+    Some(match (value, ty) {
+        (Value::String(s), KeyType::Enum(_)) => format!("{enum_ty}.{}", camel(s, ENUM_MEMBERS)),
+        (Value::String(s), _) => string(s),
+        (Value::Datetime(d), _) => string(&d.to_string()),
+        (Value::Integer(i), _) => i.to_string(),
+        (Value::Float(f), _) => format!("{f:?}"),
+        (Value::Boolean(b), _) => b.to_string(),
+        (Value::Array(items), KeyType::Array(Some(element))) if crate::is_scalar(element) => {
+            let items = items
+                .iter()
+                .map(|item| literal(item, element, enum_ty))
+                .collect::<Option<Vec<_>>>()?;
+            format!("const [{}]", items.join(", "))
+        }
+        _ => return None,
+    })
+}
 
 #[cfg(test)]
 mod tests {

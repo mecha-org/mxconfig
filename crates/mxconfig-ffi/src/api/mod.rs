@@ -7,7 +7,7 @@ use mxconfig::{Access, Manifest};
 use mxconfig::{Edit, ErrorKind, Settings, Value};
 
 use crate::api::source::DetachCause;
-use crate::convert::{mx_diagnostic, mx_state};
+use crate::convert::{items, mx_diagnostic, mx_state};
 
 pub mod source;
 
@@ -86,6 +86,31 @@ impl MxEdits {
         self.edits.push(Edit::set(key, Value::Boolean(value)));
     }
 
+    #[frb(sync)]
+    pub fn set_strings(&mut self, key: String, values: Vec<String>) {
+        self.set_array(key, values.into_iter().map(Value::String));
+    }
+
+    #[frb(sync)]
+    pub fn set_ints(&mut self, key: String, values: Vec<i64>) {
+        self.set_array(key, values.into_iter().map(Value::Integer));
+    }
+
+    #[frb(sync)]
+    pub fn set_doubles(&mut self, key: String, values: Vec<f64>) {
+        self.set_array(key, values.into_iter().map(Value::Float));
+    }
+
+    #[frb(sync)]
+    pub fn set_bools(&mut self, key: String, values: Vec<bool>) {
+        self.set_array(key, values.into_iter().map(Value::Boolean));
+    }
+
+    fn set_array(&mut self, key: String, values: impl Iterator<Item = Value>) {
+        self.edits
+            .push(Edit::set(key, Value::Array(values.collect())));
+    }
+
     /// Set a TOML value such as `35` or `[1, 2]`. Throws if it isn't TOML.
     #[frb(sync)]
     pub fn set_toml(&mut self, key: String, value: String) -> Result<(), MxconfigException> {
@@ -156,6 +181,27 @@ impl MxSettings {
     #[frb(sync)]
     pub fn get_toml(&self, key: String) -> Option<String> {
         self.inner.get(&key).map(|value| value.to_string())
+    }
+
+    /// An array of strings or datetimes, or `null` when it is unset or isn't one.
+    #[frb(sync)]
+    pub fn get_strings(&self, key: String) -> Option<Vec<String>> {
+        items(&self.inner.get(&key)?, mxconfig::value::to_text)
+    }
+
+    #[frb(sync)]
+    pub fn get_ints(&self, key: String) -> Option<Vec<i64>> {
+        items(&self.inner.get(&key)?, Value::as_integer)
+    }
+
+    #[frb(sync)]
+    pub fn get_doubles(&self, key: String) -> Option<Vec<f64>> {
+        items(&self.inner.get(&key)?, mxconfig::value::as_f64)
+    }
+
+    #[frb(sync)]
+    pub fn get_bools(&self, key: String) -> Option<Vec<bool>> {
+        items(&self.inner.get(&key)?, Value::as_bool)
     }
 
     /// Write `edits` as one batch. A failure arrives as a `WriteFailed` outcome.
@@ -299,6 +345,11 @@ pub struct Change {
     pub int_value: Option<i64>,
     pub double_value: Option<f64>,
     pub bool_value: Option<bool>,
+    /// The new array as each Dart list type, if it is one.
+    pub strings_value: Option<Vec<String>>,
+    pub ints_value: Option<Vec<i64>>,
+    pub doubles_value: Option<Vec<f64>>,
+    pub bools_value: Option<Vec<bool>>,
 }
 
 /// A problem with a key or file.

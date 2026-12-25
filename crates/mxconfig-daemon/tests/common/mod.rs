@@ -165,16 +165,7 @@ pub fn start_bus() -> Option<Bus> {
 /// Roots in a temporary directory.
 pub fn fixture() -> (Roots, tempfile::TempDir) {
     let tmp = tempfile::tempdir().unwrap();
-    let base = tmp.path();
-    let roots = Roots {
-        schema_dirs: vec![base.join("schemas")],
-        vendor_dir: Some(base.join("vendor")),
-        admin_dir: Some(base.join("admin")),
-        user_dir: Some(base.join("user")),
-        lock_dir: Some(base.join("run")),
-        manifest_dir: Some(base.join("manifests")),
-        serving: None,
-    };
+    let roots = mxconfig::testing::roots(tmp.path());
     for dir in [
         &roots.schema_dirs[0],
         roots.vendor_dir.as_ref().unwrap(),

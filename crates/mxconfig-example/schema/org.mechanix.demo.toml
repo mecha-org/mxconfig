@@ -55,6 +55,14 @@ type = "datetime"
 label = "Last seen"
 description = "When the app last ran; unset on its first launch."
 
+# An array with an `element` type reads as a list of that type.
+[keys.zoom_steps]
+type = "array"
+element = "float"
+default = [1, 1.25, 1.5]
+label = "Zoom steps"
+description = "The scales zooming steps through."
+
 # v1 had `colors.radius` and no `colors.mode`.
 [[migration]]
 from = 1

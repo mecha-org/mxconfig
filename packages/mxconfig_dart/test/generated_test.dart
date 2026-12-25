@@ -44,7 +44,23 @@ void main() {
     expect(demo.colors.scale, 1.0);
     expect(demo.verbose, isFalse);
     expect(demo.nickname, isNull, reason: 'no default, so unset');
-    expect(demo.settings.describe.keys, hasLength(7));
+    expect(demo.zoomSteps, [1.0, 1.25, 1.5]);
+    expect(demo.settings.describe.keys, hasLength(8));
+  });
+
+  test('a typed array writes, reads and changes as a list', () async {
+    final demo = await open();
+    final seen = demo.changes().first;
+    demo.setZoomSteps([0.5, 2]);
+    expect(demo.zoomSteps, [0.5, 2.0]);
+    final change = await seen.timeout(const Duration(seconds: 5));
+    expect((change as ZoomStepsChange).value, [0.5, 2.0]);
+
+    // A non-finite value is refused, and the key keeps its value.
+    final failed = demo.settings.watchWriteFailed().first;
+    demo.edit().zoomSteps([double.nan]).write();
+    await failed.timeout(const Duration(seconds: 5));
+    expect(demo.zoomSteps, [0.5, 2.0]);
   });
 
   test('the typed setters write, and enums carry the schema spelling',

@@ -84,6 +84,14 @@ const $core.String _schema =
     'label = "Last seen"\n'
     'description = "When the app last ran; unset on its first launch."\n'
     '\n'
+    '# An array with an `element` type reads as a list of that type.\n'
+    '[keys.zoom_steps]\n'
+    'type = "array"\n'
+    'element = "float"\n'
+    'default = [1, 1.25, 1.5]\n'
+    'label = "Zoom steps"\n'
+    'description = "The scales zooming steps through."\n'
+    '\n'
     '# v1 had `colors.radius` and no `colors.mode`.\n'
     '[[migration]]\n'
     'from = 1\n'
@@ -140,6 +148,15 @@ class DemoSettings {
 
   /// Unset it, so a lower layer or the default applies.
   void clearVerbose() => settings.clear('verbose');
+
+  /// The scales zooming steps through.
+  $core.List<$core.double> get zoomSteps => settings.getDoubles('zoom_steps') ?? const [1.0, 1.25, 1.5];
+
+  /// Set it for the user.
+  void setZoomSteps($core.List<$core.double> value) => settings.setDoubles('zoom_steps', value);
+
+  /// Unset it, so a lower layer or the default applies.
+  void clearZoomSteps() => settings.clear('zoom_steps');
 }
 
 /// Edits to `org.mechanix.demo`, written together by [write].
@@ -189,6 +206,12 @@ class DemoSettingsEdit {
 
   /// Unset `verbose`, so a lower layer or the default applies.
   DemoSettingsEdit clearVerbose() => this.._edit.clear('verbose');
+
+  /// The scales zooming steps through.
+  DemoSettingsEdit zoomSteps($core.List<$core.double> value) => this.._edit.setDoubles('zoom_steps', value);
+
+  /// Unset `zoom_steps`, so a lower layer or the default applies.
+  DemoSettingsEdit clearZoomSteps() => this.._edit.clear('zoom_steps');
 
   /// Write the edits as one batch.
   void write() => _edit.write();
@@ -259,6 +282,7 @@ sealed class DemoSettingsChange<T> {
         'last_seen' => LastSeenChange(change.stringValue),
         'nickname' => NicknameChange(change.stringValue),
         'verbose' => VerboseChange(change.boolValue ?? false),
+        'zoom_steps' => ZoomStepsChange(change.doublesValue ?? const [1.0, 1.25, 1.5]),
         _ => null,
       };
 
@@ -322,4 +346,12 @@ final class VerboseChange extends DemoSettingsChange<$core.bool> {
 
   @$core.override
   $core.String toString() => 'verbose = $value';
+}
+
+/// `zoom_steps` changed.
+final class ZoomStepsChange extends DemoSettingsChange<$core.List<$core.double>> {
+  const ZoomStepsChange(super.value);
+
+  @$core.override
+  $core.String toString() => 'zoom_steps = $value';
 }

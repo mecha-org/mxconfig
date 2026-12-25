@@ -1,0 +1,38 @@
+# Arrays with element types, for the typed array tests.
+
+namespace = "org.mechanix.app.lists"
+version = 1
+
+[keys.levels]
+type = "array"
+element = "float"
+default = [0, 0.5, 1.0]
+label = "Levels"
+description = "Floats, with an integer in the default."
+
+[keys.names]
+type = "array"
+element = "string"
+label = "Names"
+description = "Strings, unset by default."
+
+[keys.counts]
+type = "array"
+element = "integer"
+default = []
+label = "Counts"
+description = "Integers."
+
+[keys.modes]
+type = "array"
+element = "enum"
+element_values = ["slow", "fast"]
+default = ["fast"]
+label = "Modes"
+description = "Enum values."
+
+[keys.scale]
+type = "float"
+default = 2
+label = "Scale"
+description = "A float with an integer default."

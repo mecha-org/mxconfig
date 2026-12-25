@@ -18,7 +18,8 @@ The details behind [getting started](getting-started.md).
 
 [Getting started](getting-started.md#write-a-schema) has a full example.
 
-- **Types:** `string`, `integer`, `float`, `bool`, `datetime`, `array`, `map`, and `enum` with `values`. Arrays and maps may declare `element`.
+- **Types:** `string`, `integer`, `float`, `bool`, `datetime`, `array`, `map`, and `enum` with `values`. Arrays and maps may declare `element`, and `element_values` for an enum element.
+- **Floats:** a float key also takes an integer, such as `scale = 2`. NaN and infinity are refused.
 - **Bounds:** `min`, `max` and `max_length` are checked on every write, and reported when a file breaks them.
 - **Defaults:** a key without a `default` starts unset.
 - **Groups:** `[keys.colors.accent]` is in group `colors`. `[keys.verbose]` is ungrouped. `order` sorts groups and keys, with ungrouped keys last. Every group needs a `label`.
@@ -77,7 +78,7 @@ For `org.mechanix.demo`, Rust gets `DemoSettings` and a module `demo_settings` w
 - **`demo_settings::Edit`**, from `demo.edit()`, to write several keys as one batch: `demo.edit().colors_accent("#ff0000").clear_nickname().write()`. Each key that isn't managed has a setter named by its path, and a `clear_` one. In Dart it's `DemoSettingsEdit`, as in `demo.edit().colorsAccent('#ff0000').clearNickname().write()`.
 - **`demo_settings::Change`**, one variant per key with its type, such as `ColorsAccent(String)`, plus `Asset<Id>` for each asset. In Dart it's `DemoSettingsChange`.
 - **`demo_settings::ColorsMode`**, a real enum with `as_str()` and `parse()`.
-- **Return types:** keys with a default return `T`. Keys without one return `Option<T>`, or `T?` in Dart. Arrays return `Vec<mxconfig::Value>`, and maps `mxconfig::Table`.
+- **Return types:** keys with a default return `T`. Keys without one return `Option<T>`, or `T?` in Dart. An array with a scalar `element` returns a `Vec` of it, or a `List` in Dart, and its setter takes any iterable in Rust. Other arrays return `Vec<mxconfig::Value>` and maps `mxconfig::Table`, or TOML text in Dart.
 - **Per asset:** `asset_<id>()`, plus `set_asset_<id>()`, `set_asset_<id>_from()` and `remove_asset_<id>()` unless it's managed.
 - **Names:** names from the standard libraries are free to use, such as a group called `settings` or `option`. A keyword, or a name the language or the generated API already uses, gets a `_`, as in `type_()`, `into_()`, `settings_()` or `Function_`. A name that starts with a digit gets `_` in Rust and `$` in Dart, as in `_1x()` and `$1x`. Codegen fails when two generated names would be the same, such as keys `corner_radius` and `corner-radius`.
 - **Through a re-export:** `client!` also works from a crate that reaches mxconfig only through another crate's re-export, such as a toolkit's. The app then needs no mxconfig dependency of its own, so it always uses the toolkit's version.
@@ -114,6 +115,8 @@ mxconfig::client!("schema/org.mechanix.lockscreen.toml", name = "lock");
 mxconfig-codegen dart schema/org.mechanix.lockscreen.toml lib/generated --name lock
 # lib/generated/lock.dart, with LockSettings
 ```
+
+**Tests.** With the `testing` feature, enabled in dev-dependencies only, `mxconfig::testing::roots(dir)` puts every layer under one directory, for `Source::with_roots`. `testing::user_file::<DemoSettings>(dir)` is the file the client's writes land in there.
 
 ## Events and errors
 
@@ -188,7 +191,8 @@ Under each generated class is a `Settings`, as `demo.settings`. `DemoSettings.op
 final settings = demo.settings;
 
 settings.getString('colors.accent');   // also getInt, getDouble, getBool, getToml
-settings.setString('colors.accent', '#ff0000');
+settings.getDoubles('zoom_steps');     // also getStrings, getInts, getBools for arrays
+settings.setString('colors.accent', '#ff0000');  // also setStrings, setInts, setDoubles, setBools
 settings.clear('colors.accent');
 settings.edit().setString('colors.accent', '#ff0000').clear('nickname').write();  // one batch
 

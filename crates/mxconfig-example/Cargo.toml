@@ -11,6 +11,7 @@ publish = false
 mxconfig = { path = "../mxconfig" }
 
 [dev-dependencies]
+mxconfig = { path = "../mxconfig", features = ["testing"] }
 tempfile.workspace = true
 
 [lints]

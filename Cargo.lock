@@ -759,6 +759,7 @@ name = "mxconfig"
 version = "0.1.0"
 dependencies = [
  "inotify",
+ "mxconfig",
  "mxconfig-macros",
  "mxconfig-schema",
  "nix",
